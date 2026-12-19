@@ -323,17 +323,17 @@ def init_state():
 
 TOUR = [
     ("Step 1 of 4 — The case",
-     "Raat 3 baje ward se call aati hai. Pehle case parhein — bilkul "
-     "asal duty ki tarah."),
+     "It is 3 AM and the ward is calling. Read the case first — "
+     "just like a real night duty."),
     ("Step 2 of 4 — Your answer",
-     "Phir A, B, C, D mein se apna jawab chunein. Sawaal hamesha "
-     "English mein, exam style."),
+     "Then pick your answer from A, B, C, D. Questions are always "
+     "in English, exam style."),
     ("Step 3 of 4 — How sure are you?",
-     "Ye RecallRx ki khaas baat hai: jawab ke saath batayein kitne "
-     "sure hain — Sure, Not sure, ya Guess."),
+     "This is what makes RecallRx different: with your answer, tell "
+     "us how sure you are — Sure, Not sure, or Guess."),
     ("Step 4 of 4 — The Danger Zone",
-     "Agar aap Sure thay aur jawab ghalat nikla, to laal Danger Zone "
-     "aayega. Mirror mein aap apna overconfidence gap dekhenge."),
+     "If you were Sure and your answer is wrong, the red Danger Zone "
+     "appears. In the Mirror you will see your overconfidence gap."),
 ]
 
 
