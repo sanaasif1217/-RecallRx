@@ -6,6 +6,9 @@ even where two of them share a zone.
 """
 from __future__ import annotations
 
+# One clear mapping, used by calibration, UI help text and README:
+# Sure = 90% stated confidence, Not sure = 55%, Guess = 25%.
+# Gap = mean stated confidence - accuracy (positive = overconfident).
 CONFIDENCE_SCORE = {"Sure": 0.90, "Not sure": 0.55, "Guess": 0.25}
 
 

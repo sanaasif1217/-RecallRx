@@ -499,6 +499,8 @@ def render_call(rotations):
 
     if not ss.checked:
         st.markdown("**How sure are you about your answer?**")
+        st.caption("Scoring: Sure = 90% · Not sure = 55% · Guess = 25%. "
+                   "The Mirror compares this with how often you are right.")
         cols = st.columns(3)
         for col, (name, sub) in zip(cols, [
                 ("Sure", "I am certain"), ("Not sure", "some doubt"),
@@ -543,9 +545,22 @@ def render_call(rotations):
                     f"✓ verified</span>" for p in pages)
     if not pages and not case.get("is_demo"):
         chips = '<span class="pg">Source page unavailable</span>'
+    quote = str(step.get("supporting_quote", "") or "").strip()
+    if quote and not case.get("is_demo"):
+        qpage = step.get("supporting_page") or (pages[0] if pages else "")
+        quote_html = (
+            '<div class="explain"><b>📖 Exact sentence from your book'
+            + (f" (page {esc(qpage)})" if qpage else "") + ":</b><br>"
+            f"<i>“{esc(quote)}”</i></div>")
+    elif case.get("is_demo"):
+        quote_html = ('<div class="explain"><b>Demo explanation</b> — '
+                      "fictional practice case, so no textbook quote or "
+                      "page is shown.</div>")
+    else:
+        quote_html = ""
     st.markdown(
         f'<div class="explain"><b>Why:</b> {esc(step["explanation"])}'
-        f"<br>{chips}</div>", unsafe_allow_html=True)
+        f"<br>{chips}</div>" + quote_html, unsafe_allow_html=True)
     last = i + 1 >= len(steps)
     if st.button("Finish case →" if last else "Next step →", type="primary"):
         ss.step_i += 1
@@ -569,6 +584,9 @@ def render_mirror():
             "will show how sure you felt vs how right you were.</div>",
             unsafe_allow_html=True)
         return
+    st.caption("How scoring works: Sure = 90%, Not sure = 55%, "
+               "Guess = 25%. Gap = average stated confidence − accuracy. "
+               "Positive gap = overconfident.")
     gap_pct = overall["gap"] * 100
     sign = "+" if gap_pct >= 0 else ""
     st.markdown(
@@ -697,7 +715,7 @@ def main():
         render_explain()
     st.markdown(
         '<div class="foot">RecallRx is a revision tool. All cases are '
-        "fictional. Not for real-patient decisions.</div>",
+        "fictional. For learning only — never for treating real patients. Review with a qualified medical person.</div>",
         unsafe_allow_html=True)
 
 

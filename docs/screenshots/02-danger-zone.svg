@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="620" viewBox="0 0 900 620" font-family="DejaVu Sans, sans-serif">
+<rect width="900" height="620" fill="#04211d"/>
+<text x="450" y="60" text-anchor="middle" font-size="30" font-weight="bold" fill="#ecfdf5">RecallRx</text>
+<text x="450" y="102" text-anchor="middle" font-size="26" font-weight="bold" fill="#ecfdf5">Danger Zone</text>
+<text x="450" y="132" text-anchor="middle" font-size="16" fill="#a7e8d8">Sure + wrong: the mistake that matters most.</text>
+
+<rect x="230" y="165" width="440" height="390" rx="24" fill="#4c0519" stroke="#f43f5e" stroke-width="3"/>
+<text x="450" y="240" text-anchor="middle" font-size="38" font-weight="bold" fill="#ffdce4">DANGER ZONE</text>
+<text x="450" y="285" text-anchor="middle" font-size="17" fill="#ffdce4">You were sure, but you were wrong.</text>
+<text x="450" y="312" text-anchor="middle" font-size="17" fill="#ffdce4">Fix this first.</text>
+<rect x="255" y="350" width="185" height="90" rx="14" fill="#3c0818" stroke="#f43f5e"/><text x="275" y="382" font-size="14" fill="#ecfdf5">Your answer</text><text x="275" y="410" font-size="15" font-weight="bold" fill="#ecfdf5">A. IV insulin bolus</text>
+<rect x="460" y="350" width="185" height="90" rx="14" fill="#064e3b" stroke="#34d399"/><text x="480" y="382" font-size="14" fill="#ecfdf5">Correct answer</text><text x="480" y="410" font-size="15" font-weight="bold" fill="#ecfdf5">B. IV fluids first</text>
+<rect x="255" y="460" width="390" height="65" rx="14" fill="#08302b" stroke="#155e54"/>
+<text x="275" y="488" font-size="14" fill="#a7e8d8">Exact sentence from your book, with page —</text>
+<text x="275" y="511" font-size="14" fill="#a7e8d8">quoted from retrieval, never invented.</text></svg>

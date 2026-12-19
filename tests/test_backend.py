@@ -8,8 +8,9 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from modules.backend import (  # noqa: E402
-    get_groq_key, is_toc_noise, mcqs_to_case, mcqs_to_csv,
-    normalize_page_ref, parse_json_array, sanitize_citations,
+    best_supporting_sentence, filter_chunks, get_groq_key, is_toc_noise,
+    mcqs_to_case, mcqs_to_csv, normalize_page_ref, parse_json_array,
+    sanitize_citations,
 )
 
 
@@ -72,6 +73,23 @@ def main():
         [1247]) == "Fluids first (PDF p. 1247). Insulin later ."
     assert normalize_page_ref(True) is None
     assert normalize_page_ref(0) is None
+
+    # filter_chunks: low score, TOC, near-duplicate removed
+    hits = [
+        {"score": 0.9, "page": 10, "text": "Insulin deficiency causes hyperglycemia and ketone formation in diabetes."},
+        {"score": 0.88, "page": 10, "text": "Insulin deficiency causes hyperglycemia and ketone formation in diabetes mellitus."},
+        {"score": 0.1, "page": 11, "text": "Unrelated low score passage about bone tumors and fractures."},
+        {"score": 0.8, "page": 12, "text": "Chapter 4 ......... 112"},
+        {"score": 0.7, "page": 13, "text": "Fluid resuscitation restores perfusion in diabetic ketoacidosis patients."},
+    ]
+    kept = filter_chunks(hits, top_k=6, min_score=0.25)
+    assert [k["page"] for k in kept] == [10, 13], kept
+
+    # exact supporting sentence quoted from chunk, with page
+    sup = best_supporting_sentence(hits, "IV fluids first",
+                                   "fluid resuscitation restores perfusion")
+    assert sup and sup["page"] == 13 and "Fluid resuscitation" in sup["quote"], sup
+    assert best_supporting_sentence([], "x", "y") is None
 
     print("all backend tests passed")
 

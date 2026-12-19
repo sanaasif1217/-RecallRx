@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="620" viewBox="0 0 900 620" font-family="DejaVu Sans, sans-serif">
+<rect width="900" height="620" fill="#04211d"/>
+<text x="450" y="60" text-anchor="middle" font-size="30" font-weight="bold" fill="#ecfdf5">RecallRx</text>
+<text x="450" y="102" text-anchor="middle" font-size="26" font-weight="bold" fill="#ecfdf5">3 AM Call — Bed 12</text>
+<text x="450" y="132" text-anchor="middle" font-size="16" fill="#a7e8d8">Read the case, pick your answer, tell us how sure you are.</text>
+
+<rect x="230" y="165" width="440" height="390" rx="24" fill="#062a26" stroke="#155e54" stroke-width="2"/>
+<rect x="255" y="190" width="390" height="78" rx="14" fill="#08302b" stroke="#155e54"/>
+<text x="275" y="220" font-size="15" fill="#ecfdf5">Case: 24-year-old, type 1 diabetes,</text>
+<text x="275" y="243" font-size="15" fill="#ecfdf5">vomiting, glucose 480, BP 90/60.</text>
+<text x="255" y="305" font-size="17" font-weight="bold" fill="#ecfdf5">Q. What is the first step?</text>
+<rect x="255" y="325" width="390" height="38" rx="12" fill="#08302b" stroke="#155e54"/><text x="272" y="349" font-size="15" fill="#ecfdf5">A. IV insulin bolus immediately</text>
+<rect x="255" y="373" width="390" height="38" rx="12" fill="#0d4a41" stroke="#14b8a6" stroke-width="2"/><text x="272" y="397" font-size="15" fill="#ecfdf5">B. IV fluids — normal saline first</text>
+<rect x="255" y="421" width="390" height="38" rx="12" fill="#08302b" stroke="#155e54"/><text x="272" y="445" font-size="15" fill="#ecfdf5">C. Oral hypoglycaemic agent</text>
+<rect x="255" y="485" width="122" height="42" rx="12" fill="#9a3412"/><text x="316" y="512" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">Sure · 90%</text>
+<rect x="387" y="485" width="122" height="42" rx="12" fill="#08302b" stroke="#155e54"/><text x="448" y="512" text-anchor="middle" font-size="14" fill="#ecfdf5">Not sure · 55%</text>
+<rect x="519" y="485" width="122" height="42" rx="12" fill="#08302b" stroke="#155e54"/><text x="580" y="512" text-anchor="middle" font-size="14" fill="#ecfdf5">Guess · 25%</text></svg>

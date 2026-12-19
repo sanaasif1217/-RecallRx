@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="620" viewBox="0 0 900 620" font-family="DejaVu Sans, sans-serif">
+<rect width="900" height="620" fill="#04211d"/>
+<text x="450" y="60" text-anchor="middle" font-size="30" font-weight="bold" fill="#ecfdf5">RecallRx</text>
+<text x="450" y="102" text-anchor="middle" font-size="26" font-weight="bold" fill="#ecfdf5">Calibration Mirror</text>
+<text x="450" y="132" text-anchor="middle" font-size="16" fill="#a7e8d8">You felt 90% sure. You were 30% right.</text>
+
+<text x="450" y="255" text-anchor="middle" font-size="88" font-weight="bold" fill="#ecfdf5">+60%</text>
+<text x="450" y="292" text-anchor="middle" font-size="18" fill="#a7e8d8">overconfidence gap</text>
+<text x="210" y="348" font-size="15" fill="#a7e8d8">You thought</text>
+<rect x="350" y="330" width="300" height="22" rx="11" fill="#0a3530"/><rect x="350" y="330" width="270" height="22" rx="11" fill="#f43f5e"/><text x="665" y="348" font-size="15" font-weight="bold" fill="#ecfdf5">90%</text>
+<text x="210" y="403" font-size="15" fill="#a7e8d8">Reality</text>
+<rect x="350" y="385" width="300" height="22" rx="11" fill="#0a3530"/><rect x="350" y="385" width="90" height="22" rx="11" fill="#14b8a6"/><text x="665" y="403" font-size="15" font-weight="bold" fill="#ecfdf5">30%</text>
+<rect x="170" y="465" width="180" height="70" rx="14" fill="#881337"/><text x="185" y="495" font-size="15" font-weight="bold" fill="#ecfdf5">Fluids in DKA</text><text x="185" y="520" font-size="12" fill="#a7e8d8">Danger — fix first</text>
+<rect x="365" y="465" width="180" height="70" rx="14" fill="#164e63"/><text x="380" y="495" font-size="15" font-weight="bold" fill="#ecfdf5">ABG reading</text><text x="380" y="520" font-size="12" fill="#a7e8d8">Gap — revise</text>
+<rect x="560" y="465" width="180" height="70" rx="14" fill="#064e3b"/><text x="575" y="495" font-size="15" font-weight="bold" fill="#ecfdf5">MI first steps</text><text x="575" y="520" font-size="12" fill="#a7e8d8">Solid — reliable</text></svg>

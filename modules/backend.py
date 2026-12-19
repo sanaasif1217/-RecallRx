@@ -107,7 +107,71 @@ def is_toc_noise(text) -> bool:
     return "....." in text or "· · ·" in text
 
 
-def retrieve_chunks(query, top_k=6, min_score=0.20, skip_toc=True,
+def _norm_tokens(text):
+    return set(re.findall(r"[a-z0-9]+", str(text or "").lower()))
+
+
+def filter_chunks(hits, top_k=6, min_score=0.25, skip_toc=True):
+    """Pure retrieval post-filter (unit-testable without FAISS):
+    drop low-score and TOC-noise hits, dedupe near-identical chunks
+    (same page + very similar text, token Jaccard >= 0.85), keep
+    best-first order, cap at top_k."""
+    out, seen = [], []
+    for hit in hits or []:
+        text = str(hit.get("text", "") or "").strip()
+        try:
+            score = float(hit.get("score", 0))
+        except Exception:
+            continue
+        if not text or score < min_score:
+            continue
+        if skip_toc and is_toc_noise(text):
+            continue
+        tokens = _norm_tokens(text)
+        dup = False
+        for prev_tokens, prev_page in seen:
+            if prev_page == hit.get("page") and tokens and prev_tokens:
+                j = len(tokens & prev_tokens) / len(tokens | prev_tokens)
+                if j >= 0.85:
+                    dup = True
+                    break
+        if dup:
+            continue
+        seen.append((tokens, hit.get("page")))
+        out.append({"score": score, "page": hit.get("page"), "text": text})
+        if len(out) >= top_k:
+            break
+    return out
+
+
+_STOP = set("the a an and or of to in is are was were be been with for on "
+            "by as at from that this it its which".split())
+
+
+def best_supporting_sentence(chunks, answer_text="", explanation="",
+                             max_len=320):
+    """Exact textbook sentence supporting the correct answer, quoted
+    verbatim from a retrieved chunk (never LLM-written). Picks the
+    sentence with most keyword overlap with answer+explanation.
+    Returns {"quote": str, "page": int|None} or None."""
+    keys = {t for t in _norm_tokens(f"{answer_text} {explanation}")
+            if t not in _STOP and len(t) > 2}
+    best, best_score = None, -1
+    for chunk in chunks or []:
+        text = re.sub(r"\s+", " ", str(chunk.get("text", "") or ""))
+        for sent in re.split(r"(?<=[.!?])\s+", text):
+            sent = sent.strip()
+            if len(sent) < 25 or is_toc_noise(sent):
+                continue
+            score = len(keys & _norm_tokens(sent))
+            if score > best_score:
+                best_score = score
+                best = {"quote": sent[:max_len].rstrip(),
+                        "page": normalize_page_ref(chunk.get("page"))}
+    return best if best and best_score > 0 else None
+
+
+def retrieve_chunks(query, top_k=6, min_score=0.25, skip_toc=True,
                     assets=None):
     """Abdul's retrieval: normalized embedding search over the FAISS
     index, over-fetching top_k*3, then filtering by score and TOC
@@ -122,7 +186,7 @@ def retrieve_chunks(query, top_k=6, min_score=0.20, skip_toc=True,
 
         vec = embedder.encode([query], normalize_embeddings=True)
         vec = np.asarray(vec, dtype="float32")
-        k = min(top_k * 3, len(chunks), getattr(index, "ntotal", len(chunks)))
+        k = min(top_k * 4, len(chunks), getattr(index, "ntotal", len(chunks)))
         if k < 1:
             return []
         scores, ids = index.search(vec, k)
@@ -136,12 +200,11 @@ def retrieve_chunks(query, top_k=6, min_score=0.20, skip_toc=True,
                 page = chunk.get("page")
             else:
                 text, page = str(chunk), None
-            if not text or (skip_toc and is_toc_noise(text)):
+            if not text:
                 continue
             out.append({"score": float(score), "page": page, "text": text})
-            if len(out) >= top_k:
-                break
-        return out
+        return filter_chunks(out, top_k=top_k, min_score=min_score,
+                             skip_toc=skip_toc)
     except Exception:
         return []
 
@@ -264,6 +327,11 @@ def generate_mcqs(topic, num_q=3, top_k=6, skip_toc=True,
                 or any(not str(o).strip() for o in options)):
             continue
         page = normalize_page_ref(item.get("page_reference"))
+        page_chunks = [c for c in chunks
+                       if normalize_page_ref(c.get("page")) == page] or chunks
+        support = best_supporting_sentence(
+            page_chunks, str(options[correct]),
+            str(item.get("explanation", "")))
         mcqs.append({
             "question": str(item.get("question", "")),
             "options": [str(o) for o in options],
@@ -271,6 +339,9 @@ def generate_mcqs(topic, num_q=3, top_k=6, skip_toc=True,
             "explanation": str(item.get("explanation", "")),
             # Only keep citations that match a retrieved page.
             "page_reference": page if page in allowed_pages else "",
+            "supporting_quote": support["quote"] if support else "",
+            "supporting_page": (support["page"] if support and
+                                support["page"] in allowed_pages else ""),
         })
     return mcqs, chunks
 
@@ -330,6 +401,9 @@ def mcqs_to_case(mcqs, topic, rotation):
             "correct_answer": "ABCD"[mcq["correct_index"]],
             "explanation": mcq.get("explanation", ""),
             "source_pages": [page] if page else [],
+            "supporting_quote": mcq.get("supporting_quote", ""),
+            "supporting_page": normalize_page_ref(
+                mcq.get("supporting_page")) or page,
         })
     return {
         "id": case_id, "title": f"3 AM Call — {topic}", "is_demo": False,

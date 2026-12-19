@@ -22,21 +22,27 @@ the calibration **Mirror** then shows the gap between how sure they
 felt and how right they actually were, so revision starts where the
 risk is, not where the comfort is.
 
-> 🚨 **Security action required (backend source repo):** the original
-> backend repository (`abdulqadoos-cloud/Robbins-pathology-rag`)
-> currently contains a real `GROQ_API_KEY` hardcoded in its `app.py`,
-> and a `chunks.pkl` file holding copyrighted Robbins textbook text.
-> That key was **not** copied into this project — RecallRx reads the
-> key from Streamlit Secrets / environment only. The exposed key must
-> be **rotated/revoked immediately**, removed from the code and git
-> history, and that repository made private (or the key and
-> `chunks.pkl` removed) before it is shared further.
+## UI preview
+
+Design previews of the three core screens (rendered previews matching
+the app design; PNG versions are in `docs/screenshots/` in the
+downloadable package):
+
+![3 AM Call MCQ with confidence choices](docs/screenshots/01-3am-call.svg)
+
+![Danger Zone takeover](docs/screenshots/02-danger-zone.svg)
+
+![Calibration Mirror](docs/screenshots/03-mirror.svg)
 
 ## Contents
 
 - [The problem](#the-problem)
 - [What RecallRx does](#what-recallrx-does)
+- [UI preview](#ui-preview)
 - [The four zones](#the-four-zones)
+- [Confidence scoring](#confidence-scoring)
+- [How RecallRx compares](#how-recallrx-compares)
+- [Evaluation](#evaluation)
 - [How it works](#how-it-works)
 - [Tech stack](#tech-stack)
 - [Getting started](#getting-started)
@@ -100,6 +106,50 @@ Every answer is graded on correctness **and** confidence:
 they share a zone, because the Mirror's calibration math uses the
 stated confidence level (Sure ≈ 90%, Not sure ≈ 55%, Guess ≈ 25%).
 
+## Confidence scoring
+
+Confidence is measured on one clear, fixed mapping — the same values
+in the code (`modules/logic.py`), the app help text, and this README:
+
+| Choice | Stated confidence | Meaning |
+| --- | --- | --- |
+| **Sure** | 90% | "I am certain" |
+| **Not sure** | 55% | "I have some doubt" |
+| **Guess** | 25% | "I am guessing" (about chance on a 4-option MCQ) |
+
+The Mirror then computes, over all answered questions:
+
+```text
+average confidence = mean of stated confidence values (0.90 / 0.55 / 0.25)
+accuracy           = fraction of answers that were correct
+calibration gap    = average confidence − accuracy
+```
+
+A **positive gap** means overconfidence (you felt surer than you
+were right); a negative gap means underconfidence; near zero is
+well calibrated. Example: 10 answers averaging 70% stated confidence
+with 60% accuracy give a **+10% overconfidence gap**. The same math
+runs per concept, so Danger concepts surface first. This is a simple,
+explainable mapping — not a fitted statistical model.
+
+## How RecallRx compares
+
+Generic, well-known features of each tool type; RecallRx column lists
+only what is implemented today.
+
+|  | Flashcards (e.g. Anki) | Qbanks (e.g. UWorld-style) | ChatGPT-on-a-PDF | **RecallRx** |
+| --- | --- | --- | --- | --- |
+| Questions from your own textbook | Manual cards | No — fixed bank | Yes, chat-based | ✅ Generated from retrieved excerpts |
+| Page citations to the book | Manual | Explanations, no own-book page | Sometimes, unverified | ✅ Retrieved page + exact quoted sentence |
+| Confidence calibration / Danger Zone | No | No | No | ✅ Sure/Not sure/Guess → zones + Mirror gap |
+| Ward-style cases (rotation, 3 AM Call) | No | Clinical vignettes | On request | ✅ Fictional house-officer cases |
+| Spaced repetition | ✅ Mature scheduling | Limited | No | Revision-priority list (Danger → Gap); full scheduling is roadmap |
+| Works offline / no API key | ✅ | No | No | Demo case yes; book cases need index + Groq key |
+
+RecallRx does not replace flashcards or a Qbank. Its specific job is
+the one they do not do: **finding the answers you were sure about
+and wrong**, grounded in your own book.
+
 ## How it works
 
 ```text
@@ -109,7 +159,8 @@ House officer picks rotation + topic
 Retrieval (backend, by Abdul Qadoos)
   FAISS index over Robbins Pathology chunks
   Sentence Transformers (all-MiniLM-L6-v2), normalized search,
-  score filter + table-of-contents noise skipped
+  over-fetch ×4, then: low-score chunks rejected (score < 0.25),
+  table-of-contents noise skipped, near-duplicate chunks removed
         │
         ▼
 Generation (Groq, openai/gpt-oss-120b)
@@ -132,6 +183,11 @@ Two honesty rules are enforced in code, not just in the pitch:
   kept only if they match a page that retrieval actually returned,
   and inline citations in book-chat answers are stripped if their
   page was not retrieved.
+- **Verification shows the book itself.** After checking a
+  book-generated answer, the app quotes the *exact textbook sentence*
+  supporting the correct answer, taken verbatim from the retrieved
+  chunk with its page — not a second model's paraphrase. The demo
+  case shows no quote or page, because it is fictional.
 - **The demo never fakes a source.** The built-in demo case is
   labelled as a demo and shows no book citation at all.
 
@@ -210,7 +266,9 @@ RecallRx/
 │   └── rotations.json            # Rotations and topics
 ├── tests/
 │   ├── test_logic.py             # Zones / calibration / red flags / handover
-│   └── test_backend.py           # Parsing, citations, CSV, no-key fallback
+│   ├── test_backend.py           # Parsing, citations, CSV, dedupe, quotes
+│   └── eval_offline.py           # Measured offline evaluation (see above)
+├── docs/screenshots/             # UI previews (SVG here, PNG in package)
 ├── .streamlit/
 │   ├── config.toml               # Deep teal-green theme
 │   └── secrets.toml.example      # Copy to secrets.toml (never commit the real one)
@@ -223,14 +281,41 @@ RecallRx/
 ```bash
 python3 tests/test_logic.py
 python3 tests/test_backend.py
+python3 tests/eval_offline.py
 ```
 
-Both suites are standard-library only — no FAISS, model download, or
-network needed. They cover the four zones (with Not sure / Guess kept
-distinct), calibration math, red-flag thresholds, handover content,
-JSON parsing, page-reference normalization, citation sanitizing, CSV
-export columns, MCQ-to-case conversion, and the no-hardcoded-key
-fallback. All Python files are also syntax-checked with `py_compile`.
+All suites are standard-library only — no FAISS, model download, or
+network needed.
+
+## Evaluation
+
+Measured offline on **19 December 2026** with `tests/eval_offline.py`
+(synthetic inputs, method in the script — no invented numbers):
+
+| Check | Result |
+| --- | --- |
+| Zone classification (all confidence × correctness combos) | **6/6 correct** |
+| Calibration math (10 synthetic attempts) | confidence **0.700**, accuracy **0.600**, gap **+0.100** — matches hand calculation |
+| Citation sanitizer (invented pages stripped) | **3/3 cases correct** |
+| Retrieval filter (5 synthetic hits) | kept pages **[10, 13]** — low-score, TOC and near-duplicate hits removed |
+| Supporting sentence | quoted sentence verified **verbatim** in its source chunk, with page |
+| Golden demo case | **3 steps**, labelled demo, no citation |
+
+Unit tests (`test_logic.py`, `test_backend.py`) also pass, covering
+zones, red-flag thresholds, handover, JSON parsing, CSV export,
+dedupe/filter, and the no-hardcoded-key fallback.
+
+**Planned evaluation** (not yet measured — no numbers claimed):
+
+- *Retrieval relevance:* label 30 topic queries against known Robbins
+  pages; report precision@6 of retrieved chunks.
+- *MCQ quality:* a qualified doctor reviews 30 generated MCQs for
+  correctness and single-best-answer validity; report % accepted.
+- *Citation accuracy:* check quoted sentence + page against the PDF
+  for 30 generated questions; report % exact.
+- *Calibration change:* pilot with house officers, Mirror gap before
+  vs after two weeks of revision.
+- *Latency/cost:* time case generation end-to-end on Streamlit Cloud.
 
 Honest status: the app was built and logic-tested in an environment
 without Streamlit installed, so a full end-to-end run test
@@ -239,9 +324,10 @@ first thing to do on a real machine before submission.
 
 ## Safety and honesty
 
-- RecallRx is a **revision tool**. All cases are fictional. It is
-  **not a clinical decision tool** and must not be used for
-  real-patient decisions.
+- RecallRx is a **learning/revision tool only**. All cases are
+  fictional. It is **not a clinical decision tool**, must never be
+  used for treating real patients, and generated content should be
+  reviewed with a qualified medical person.
 - **RAG is retrieval, not training.** The model is not trained on the
   textbook; relevant excerpts are retrieved and the questions are
   written from those excerpts, with page citations.
@@ -284,6 +370,8 @@ first thing to do on a real machine before submission.
 - Optional Roman Urdu explanations alongside English questions
 - Strict answer privacy via a custom phone component
 - Pilot with real house officers and measure calibration change
+- Adaptive learning and personalized recommendations based on each
+  learner's calibration history (future — not in the current build)
 
 ## Team
 
