@@ -40,7 +40,7 @@ assert red_flags({}) == [] and red_flags(None) == []
 
 # Handover uses only session data
 text = handover_summary(rows, cases_done=1)
-assert "Danger Zone hits (sure but wrong): 1" in text, text
+assert "Sure but wrong: 1" in text, text
 assert "Fluids in DKA" in text
 assert "no cases attempted" in handover_summary([], 0)
 

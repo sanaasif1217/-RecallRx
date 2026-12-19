@@ -89,11 +89,12 @@ def handover_summary(attempts, cases_done: int) -> str:
         if c not in revise:
             revise.append(c)
     lines = [
-        f"Shift handover: {cases_done} case(s) completed, "
-        f"{len(rows)} question(s) answered.",
+        f"Shift handover: {cases_done} cases completed, "
+        f"{len(rows)} questions answered.",
         f"🚨 Sure but wrong: {len(danger)} — revise these first. "
         f"📚 Still learning: {len(gap)}. "
-        f"Solid: {zones.count('Solid')}. Lucky: {zones.count('Lucky')}.",
+        f"✅ Confident and correct: {zones.count('Solid')}. "
+        f"🍀 Guessed right: {zones.count('Lucky')}.",
         f"Calibration gap: {overall['gap'] * 100:+.0f}% "
         f"(you felt {overall['confidence'] * 100:.0f}% sure, "
         f"you were {overall['accuracy'] * 100:.0f}% right).",
@@ -101,5 +102,5 @@ def handover_summary(attempts, cases_done: int) -> str:
     if revise:
         lines.append("Revise tomorrow first: " + ", ".join(revise[:5]) + ".")
     else:
-        lines.append("Nothing in Danger or Gap — keep the streak going.")
+        lines.append("Nothing urgent to revise — keep the streak going.")
     return " ".join(lines)
