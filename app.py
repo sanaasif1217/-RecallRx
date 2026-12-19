@@ -418,12 +418,12 @@ def render_call(rotations):
     with c3:
         ss.voice_on = st.toggle("🔊 Nurse voice", value=ss.voice_on)
     custom_topic = st.text_input(
-        "✍️ Or write your own topic (from your uploaded book)",
+        "✍️ What topic do you want to practise? (optional)",
         placeholder="e.g. Diabetes, Heart failure, Asthma")
     if custom_topic.strip():
         topic = custom_topic.strip()
 
-    with st.expander("📚 Upload your own book (PDF) — practise from it"):
+    with st.expander("📚 Use your own book (optional)"):
         st.caption("Upload a book or chapter PDF you own. RecallRx reads "
                    "it in your session only — nothing is stored or shared. "
                    "Text PDFs work; scanned image PDFs do not.")
@@ -468,7 +468,7 @@ def render_call(rotations):
                                "topic and press 'New case from my book'.")
     b1, b2 = st.columns(2)
     with b1:
-        if st.button("📞 New case from my book", type="primary"):
+        if st.button("📞 Start practice", type="primary"):
             with st.spinner("Writing MCQs from your book excerpts..."):
                 mcqs, _chunks = backend.generate_mcqs(
                     topic, num_q=3, assets=ss.uploaded_assets)
@@ -481,14 +481,14 @@ def render_call(rotations):
             start_case(case)
             st.rerun()
     with b2:
-        if st.button("▶ Load demo case"):
+        if st.button("▶ Try a sample case first"):
             start_case(load_golden_case())
             st.rerun()
 
     case = ss.case
     if not case:
         st.markdown(
-            '<div class="phone"><div class="case">Pick a rotation and '
+            '<div class="phone"><div class="case">New here? Press <b>Try a sample case first</b>. Ready? Press <b>Start practice</b>. Or pick a rotation and '
             "topic, then press <b>New case</b> — or load the demo case "
             "to see the 3 AM Call right away.</div></div>",
             unsafe_allow_html=True)
