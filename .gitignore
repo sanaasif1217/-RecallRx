@@ -1,0 +1,10 @@
+# Copyrighted Robbins textbook data — never commit / never publish
+book.index
+chunks.pkl
+
+# Secrets — Groq key lives in Streamlit Secrets only
+.streamlit/secrets.toml
+.env
+
+__pycache__/
+*.pyc
