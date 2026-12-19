@@ -239,7 +239,8 @@ def background_component(danger: bool):
     resize(); window.parent.addEventListener('resize', resize);
     for(var i=0;i<115;i++) parts.push({x:Math.random(),y:Math.random(),
       z:.3+Math.random()*.7,r:Math.random()*2+.6,tw:Math.random()*6.28,
-      cross:Math.random()<.2});
+      cross:Math.random()<.2,
+      icon:['🩺','💊','🩹','💉','🌡️','❤️','🧠','🦴'][Math.floor(Math.random()*8)]});
     window.parent.addEventListener('mousemove',function(e){mx=e.clientX;my=e.clientY;});
     (function draw(){
       t+=.016;
@@ -270,6 +271,9 @@ def background_component(danger: bool):
         ctx.shadowColor=danger>0?'#f43f5e':'#2dd4bf';
         if(s.cross){var L=5*s.z+2,w=1.8*s.z+.6;
           ctx.fillRect(x-w/2,y-L/2,w,L);ctx.fillRect(x-L/2,y-w/2,L,w);}
+        else if(s.z>.72){ctx.font=(13*s.z+5)+'px serif';
+          ctx.globalAlpha=a*.85;ctx.fillText(s.icon,x,y);
+          ctx.globalAlpha=1;}
         else{ctx.beginPath();ctx.arc(x,y,s.r*s.z+.3,0,6.29);ctx.fill();}
         ctx.shadowBlur=0;}
       requestAnimationFrame(draw);
