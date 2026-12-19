@@ -465,3 +465,45 @@ def build_uploaded_assets(pdf_bytes, max_pages=400):
         return embedder, index, chunks, len(pages)
     except Exception:
         return None, None, [], 0
+
+
+def build_assets_from_pages(pages):
+    """Shared: [(page_no, text)] -> (embedder, index, chunks)."""
+    try:
+        import faiss
+        import numpy as np
+        from sentence_transformers import SentenceTransformer
+        chunks = chunk_pages(pages)
+        if not chunks:
+            return None, None, []
+        embedder = SentenceTransformer(EMBED_MODEL)
+        emb = embedder.encode([c["text"] for c in chunks],
+                              normalize_embeddings=True,
+                              batch_size=32, show_progress_bar=False)
+        emb = np.asarray(emb, dtype="float32")
+        index = faiss.IndexFlatIP(emb.shape[1])
+        index.add(emb)
+        return embedder, index, chunks
+    except Exception:
+        return None, None, []
+
+
+def ocr_images(image_bytes_list):
+    """OCR book-page photos -> [(page_no, text)]. Empty list when OCR
+    is unavailable or photos have no readable text. Never raises."""
+    pages = []
+    try:
+        import io as _io
+        import pytesseract
+        from PIL import Image
+        for i, raw in enumerate(image_bytes_list or []):
+            try:
+                img = Image.open(_io.BytesIO(raw))
+                text = pytesseract.image_to_string(img)
+                if len(text.strip()) >= 80:
+                    pages.append((i + 1, text))
+            except Exception:
+                continue
+    except Exception:
+        return []
+    return pages

@@ -447,6 +447,25 @@ def render_call(rotations):
                            "'New case from my book'.")
         elif ss.uploaded_name:
             st.success(f"Practising from your book: {ss.uploaded_name}")
+        st.caption("📸 Or upload photos of book pages — RecallRx reads "
+                   "the text from the photos (OCR) and practises from it.")
+        pics = st.file_uploader("Book page photos", type=["jpg", "jpeg", "png"],
+                                accept_multiple_files=True, key="pic_upload")
+        if pics:
+            sig = ",".join(p.name for p in pics)
+            if ss.uploaded_name != sig:
+                with st.spinner("Reading text from your photos..."):
+                    pages = backend.ocr_images([p.getvalue() for p in pics])
+                    emb, idx, chunks = backend.build_assets_from_pages(pages)
+                if idx is None:
+                    st.warning("Could not read text from those photos. "
+                               "Try clearer, straight photos with good light.")
+                else:
+                    ss.uploaded_assets = (emb, idx, chunks)
+                    ss.uploaded_name = sig
+                    st.success(f"Photos ready: {len(pages)} page(s) read, "
+                               f"{len(chunks)} excerpts indexed. Write your "
+                               "topic and press 'New case from my book'.")
     b1, b2 = st.columns(2)
     with b1:
         if st.button("📞 New case from my book", type="primary"):
