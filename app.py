@@ -146,6 +146,8 @@ CSS = """
  color:#ecfdf5}
 #MainMenu,footer,header{visibility:hidden}
 .block-container{max-width:760px;padding-top:1.4rem}
+.st-key-mainnav{background:rgba(20,184,166,.14);border:2px solid #14b8a6;border-radius:18px;padding:12px 12px 4px;margin:14px 0 18px}
+.st-key-mainnav button{font-size:17px !important}
 .headerbar{display:flex;justify-content:space-between;align-items:center;background:rgba(8,48,43,.92);border:1px solid #155e54;border-radius:16px;padding:10px 16px;margin-bottom:12px}
 .headerbar .tag{color:#7dd3c0;font-size:12px}
 .logo{text-align:center;font-size:13px;letter-spacing:.38em;color:#7dd3c0;
@@ -801,15 +803,16 @@ def main():
         return
     render_tour()
     st.markdown('<div style="height:10px"></div>', unsafe_allow_html=True)
-    nav = st.columns(3, gap='medium')
-    for col, (key, label) in zip(nav, [("call", "📞 Practise"),
-                                       ("mirror", "🪞 My progress"),
-                                       ("explain", "📖 Ask a question")]):
-        with col:
-            if st.button(label, type="primary" if ss.screen == key
-                         else "secondary"):
-                ss.screen = key
-                st.rerun()
+    with st.container(key="mainnav"):
+        nav = st.columns(3, gap='medium')
+        for col, (key, label) in zip(nav, [("call", "📞 Practise"),
+                                           ("mirror", "🪞 My progress"),
+                                           ("explain", "📖 Ask a question")]):
+            with col:
+                if st.button(label, type="primary" if ss.screen == key
+                             else "secondary"):
+                    ss.screen = key
+                    st.rerun()
     rotations = load_rotations()
     if ss.screen == "call":
         render_call(rotations)
