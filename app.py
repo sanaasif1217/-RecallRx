@@ -319,7 +319,7 @@ def init_state():
     defaults = {
         "case": None, "step_i": 0, "selected": None, "confidence": None,
         "checked": False, "attempts": [], "cases_done": 0,
-        "tour_step": 0, "tour_done": False, "voice_on": True,
+        "tour_step": 0, "tour_done": False, "tour_choice": None, "voice_on": True,
         "voice_nonce": 0, "voice_spoken_for": None, "screen": "call",
         "streak": 0, "handover": None, "generated_mcqs": [],
         "uploaded_assets": None, "uploaded_name": "",
@@ -346,6 +346,20 @@ TOUR = [
 
 def render_tour():
     if st.session_state.tour_done:
+        return
+    if st.session_state.tour_choice is None:
+        st.info("**Welcome to RecallRx**\n\nWould you like a quick tour "
+                "first, or go straight to practice?")
+        c1, c2 = st.columns(2)
+        with c1:
+            if st.button("Yes, show me the tour", type="primary"):
+                st.session_state.tour_choice = "yes"
+                st.rerun()
+        with c2:
+            if st.button("No, take me straight in"):
+                st.session_state.tour_choice = "no"
+                st.session_state.tour_done = True
+                st.rerun()
         return
     i = st.session_state.tour_step
     title, body = TOUR[i]
