@@ -507,3 +507,20 @@ def ocr_images(image_bytes_list):
     except Exception:
         return []
     return pages
+
+
+def suggest_topics(chunks, limit=8):
+    """Suggest practice topics from an uploaded book: frequent
+    capitalised medical-looking phrases in its chunks. Pure helper."""
+    import collections
+    counts = collections.Counter()
+    stop = {"The", "This", "That", "With", "From", "Figure", "Table",
+            "Chapter", "Page", "Patient", "Patients", "Disease",
+            "Clinical", "Treatment", "Diagnosis", "Management"}
+    for c in chunks or []:
+        text = c.get("text", "") if isinstance(c, dict) else str(c)
+        for phrase in re.findall(r"\b[A-Z][a-z]{3,}(?:\s+[A-Z][a-z]{3,})?\b", text):
+            head = phrase.split()[0]
+            if head not in stop and len(phrase) > 4:
+                counts[phrase] += 1
+    return [t for t, n in counts.most_common(limit * 3) if n >= 2][:limit]

@@ -437,9 +437,19 @@ def render_call(rotations):
         topic = st.selectbox("Topic", rotations.get(rotation) or ["General"])
     with c3:
         ss.voice_on = st.toggle("🔊 Nurse voice", value=ss.voice_on)
+    if ss.uploaded_assets:
+        sugg = backend.suggest_topics(ss.uploaded_assets[2])
+        if sugg:
+            st.caption("Topics found in your book — tap one:")
+            cols = st.columns(min(4, len(sugg)))
+            for j, tname in enumerate(sugg):
+                with cols[j % len(cols)]:
+                    if st.button(tname, key=f"sugg-{j}"):
+                        ss["custom_topic_box"] = tname
+                        st.rerun()
     custom_topic = st.text_input(
         "✍️ What topic do you want to practise? (optional)",
-        placeholder="e.g. Diabetes, Heart failure, Asthma")
+        placeholder="e.g. Diabetes, Heart failure, Asthma", key="custom_topic_box")
     if custom_topic.strip():
         topic = custom_topic.strip()
 
