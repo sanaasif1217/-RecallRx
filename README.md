@@ -28,7 +28,7 @@ risk is, not where the comfort is.
 ## UI preview
 
 Design previews of the three core screens (rendered previews matching
-the app design; PNG versions are in `docs/screenshots/` in the
+the app design; try the live app above for the real screens. Previews are in `docs/screenshots/` in the
 downloadable package):
 
 ![3 AM Call MCQ with confidence choices](docs/screenshots/01-3am-call.svg)
@@ -173,7 +173,7 @@ Generation (Groq, openai/gpt-oss-120b)
         ▼
 3 AM Call (frontend, by Sana Asif)
   Case → answer A–D → confidence (Sure / Not sure / Guess)
-  → zone → explanation with verified page citation
+  → zone → explanation with retrieved page citation
         │
         ▼
 Mirror + handover
@@ -271,7 +271,7 @@ RecallRx/
 │   ├── test_logic.py             # Zones / calibration / red flags / handover
 │   ├── test_backend.py           # Parsing, citations, CSV, dedupe, quotes
 │   └── eval_offline.py           # Measured offline evaluation (see above)
-├── docs/screenshots/             # UI previews (SVG here, PNG in package)
+├── docs/screenshots/             # UI design previews (SVG)
 ├── .streamlit/
 │   ├── config.toml               # Deep teal-green theme
 │   └── secrets.toml.example      # Copy to secrets.toml (never commit the real one)
@@ -301,7 +301,7 @@ Measured offline on **19 December 2026** with `tests/eval_offline.py`
 | Calibration math (10 synthetic attempts) | confidence **0.700**, accuracy **0.600**, gap **+0.100** — matches hand calculation |
 | Citation sanitizer (invented pages stripped) | **3/3 cases correct** |
 | Retrieval filter (5 synthetic hits) | kept pages **[10, 13]** — low-score, TOC and near-duplicate hits removed |
-| Supporting sentence | quoted sentence verified **verbatim** in its source chunk, with page |
+| Supporting sentence | quoted sentence checked **verbatim** against its source chunk, with page (proves the quote is from the book, not that the answer is correct) |
 | Golden demo case | **3 steps**, labelled demo, no citation |
 
 Unit tests (`test_logic.py`, `test_backend.py`) also pass, covering
