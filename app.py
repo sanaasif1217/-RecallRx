@@ -524,8 +524,8 @@ def render_call(rotations):
     if not case:
         st.markdown(
             '<div class="phone"><div class="case">New here? Press <b>Try a sample case first</b>. Ready? Press <b>Start practice</b>. Or pick a rotation and '
-            "topic, then press <b>New case</b> — or load the demo case "
-            "to see the 3 AM Call right away.</div></div>",
+            "topic, then press <b>Start practice</b> — or try a sample case "
+            "to see how it works right away.</div></div>",
             unsafe_allow_html=True)
         return
 
@@ -791,8 +791,8 @@ def main():
         '<h1 class="hero">Revision for house officers</h1>'
         '<div class="sub">Read the case, pick your answer, and tell us '
         "how sure you are.</div>"
-        f'<div class="sub">🔥 {ss.cases_done} case(s) completed · '
-        f'{len(ss.attempts)} question(s) answered this session</div>'
+        f'<div class="sub">🔥 {ss.cases_done} cases completed · '
+        f'{len(ss.attempts)} questions answered this session</div>'
         '<div class="progress"><i style="width:'
         + str(min(100, ss.cases_done * 20)) + '%"></i></div>',
         unsafe_allow_html=True)
