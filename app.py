@@ -788,9 +788,9 @@ def main():
         unsafe_allow_html=True)
     render_tour()
     nav = st.columns(3)
-    for col, (key, label) in zip(nav, [("call", "📞 3 AM Call"),
-                                       ("mirror", "🪞 Mirror"),
-                                       ("explain", "📖 Ask your book")]):
+    for col, (key, label) in zip(nav, [("call", "📞 Practise"),
+                                       ("mirror", "🪞 My progress"),
+                                       ("explain", "📖 Ask a question")]):
         with col:
             if st.button(label, type="primary" if ss.screen == key
                          else "secondary"):
