@@ -292,13 +292,13 @@ def _excerpts_block(chunks):
 
 
 def generate_mcqs(topic, num_q=3, top_k=6, skip_toc=True,
-                  model=DEFAULT_MODEL):
+                  model=DEFAULT_MODEL, assets=None):
     """Abdul's quiz generation: pathology exam writer, MCQs strictly
     from retrieved excerpts. Returns (mcqs, chunks); mcqs is [] when
     the book/key is unavailable so the frontend can fall back to demo.
     Page references are normalized and restricted to retrieved pages —
     citations are never invented."""
-    chunks = retrieve_chunks(topic, top_k=top_k, skip_toc=skip_toc)
+    chunks = retrieve_chunks(topic, top_k=top_k, skip_toc=skip_toc, assets=assets)
     if not chunks or not get_groq_key():
         return [], chunks
     system_prompt = (
@@ -359,12 +359,12 @@ def sanitize_citations(text, allowed_pages):
     return re.sub(r"[ \t]{2,}", " ", cleaned).strip()
 
 
-def ask_book(question, top_k=6, skip_toc=True, model=DEFAULT_MODEL):
+def ask_book(question, top_k=6, skip_toc=True, model=DEFAULT_MODEL, assets=None):
     """Abdul's book chat: answer strictly from excerpts, cite
     (PDF p. N) inline, say if not covered. Returns (answer, chunks);
     answer is None when the book is unavailable. Without a Groq key,
     returns the top excerpt so the tab still shows grounded text."""
-    chunks = retrieve_chunks(question, top_k=top_k, skip_toc=skip_toc)
+    chunks = retrieve_chunks(question, top_k=top_k, skip_toc=skip_toc, assets=assets)
     if not chunks:
         return None, []
     if not get_groq_key():
@@ -415,3 +415,53 @@ def mcqs_to_case(mcqs, topic, rotation):
         "vitals": {},
         "steps": steps,
     }
+
+
+def chunk_pages(pages, size=900, overlap=150):
+    """Pure chunker for uploaded books: pages = [(page_no, text)] ->
+    [{page, text}] with overlap so sentences are not cut in half."""
+    out = []
+    for page_no, text in pages:
+        text = " ".join(str(text or "").split())
+        if len(text) < 80:
+            continue
+        step = max(1, size - overlap)
+        for i in range(0, len(text), step):
+            piece = text[i:i + size].strip()
+            if len(piece) >= 80:
+                out.append({"page": page_no, "text": piece})
+            if i + size >= len(text):
+                break
+    return out
+
+
+def build_uploaded_assets(pdf_bytes, max_pages=400):
+    """Build a session-only FAISS index from a user-uploaded PDF.
+    The book stays in the user's session; nothing is stored or shared.
+    Returns (embedder, index, chunks, page_count) or (None, None, [], 0)
+    for scanned/empty PDFs with no extractable text."""
+    try:
+        import fitz  # PyMuPDF
+        import faiss
+        import numpy as np
+        from sentence_transformers import SentenceTransformer
+
+        doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+        pages = []
+        for i, page in enumerate(doc):
+            if i >= max_pages:
+                break
+            pages.append((i + 1, page.get_text()))
+        chunks = chunk_pages(pages)
+        if not chunks:
+            return None, None, [], len(pages)
+        embedder = SentenceTransformer(EMBED_MODEL)
+        emb = embedder.encode([c["text"] for c in chunks],
+                              normalize_embeddings=True,
+                              batch_size=32, show_progress_bar=False)
+        emb = np.asarray(emb, dtype="float32")
+        index = faiss.IndexFlatIP(emb.shape[1])
+        index.add(emb)
+        return embedder, index, chunks, len(pages)
+    except Exception:
+        return None, None, [], 0

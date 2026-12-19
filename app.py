@@ -322,6 +322,7 @@ def init_state():
         "tour_step": 0, "tour_done": False, "voice_on": True,
         "voice_nonce": 0, "voice_spoken_for": None, "screen": "call",
         "streak": 0, "handover": None, "generated_mcqs": [],
+        "uploaded_assets": None, "uploaded_name": "",
     }
     for k, v in defaults.items():
         st.session_state.setdefault(k, v)
@@ -417,11 +418,36 @@ def render_call(rotations):
     with c3:
         ss.voice_on = st.toggle("🔊 Nurse voice", value=ss.voice_on)
 
+    with st.expander("📚 Upload your own book (PDF) — practise from it"):
+        st.caption("Upload a book or chapter PDF you own. RecallRx reads "
+                   "it in your session only — nothing is stored or shared. "
+                   "Text PDFs work; scanned image PDFs do not.")
+        up = st.file_uploader("Your book PDF", type=["pdf"],
+                              key="book_upload")
+        if up is not None and ss.uploaded_name != up.name:
+            with st.spinner("Reading your book and building its index... "
+                            "a chapter takes under a minute."):
+                emb, idx, chunks, npages = backend.build_uploaded_assets(
+                    up.getvalue())
+            if idx is None:
+                st.warning("No readable text found in that PDF "
+                           "(scanned books need OCR first). "
+                           "Robbins demo book is still active.")
+                ss.uploaded_assets, ss.uploaded_name = None, ""
+            else:
+                ss.uploaded_assets = (emb, idx, chunks)
+                ss.uploaded_name = up.name
+                st.success(f"Book ready: {up.name} — {npages} pages, "
+                           f"{len(chunks)} excerpts indexed. Now press "
+                           "'New case from my book'.")
+        elif ss.uploaded_name:
+            st.success(f"Practising from your book: {ss.uploaded_name}")
     b1, b2 = st.columns(2)
     with b1:
         if st.button("📞 New case from my book", type="primary"):
             with st.spinner("Writing MCQs from your Robbins excerpts..."):
-                mcqs, _chunks = backend.generate_mcqs(topic, num_q=3)
+                mcqs, _chunks = backend.generate_mcqs(
+                    topic, num_q=3, assets=ss.uploaded_assets)
                 case = backend.mcqs_to_case(mcqs, topic, rotation)
                 ss.generated_mcqs = mcqs
             if case is None:
@@ -670,8 +696,9 @@ def render_explain():
         skip_toc = st.toggle("Skip table-of-contents noise", value=True)
     if st.button("Explain", type="primary"):
         with st.spinner("Searching your book..."):
-            text, chunks = backend.ask_book(question, top_k=top_k,
-                                            skip_toc=skip_toc)
+            text, chunks = backend.ask_book(
+                question, top_k=top_k, skip_toc=skip_toc,
+                assets=st.session_state.uploaded_assets)
         if text is None:
             st.warning("Book index not available here. Copy book.index + "
                        "chunks.pkl from Abdul's repo (keep them private) "
