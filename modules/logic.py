@@ -91,8 +91,8 @@ def handover_summary(attempts, cases_done: int) -> str:
     lines = [
         f"Shift handover: {cases_done} case(s) completed, "
         f"{len(rows)} question(s) answered.",
-        f"Danger Zone hits (sure but wrong): {len(danger)}. "
-        f"Knowledge gaps: {len(gap)}. "
+        f"🚨 Sure but wrong: {len(danger)} — revise these first. "
+        f"📚 Still learning: {len(gap)}. "
         f"Solid: {zones.count('Solid')}. Lucky: {zones.count('Lucky')}.",
         f"Calibration gap: {overall['gap'] * 100:+.0f}% "
         f"(you felt {overall['confidence'] * 100:.0f}% sure, "
