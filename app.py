@@ -459,48 +459,35 @@ def render_call(rotations):
         topic = custom_topic.strip()
 
     with st.expander("📚 Use your own book (optional)"):
-        st.caption("Upload a book or chapter PDF you own. RecallRx reads "
-                   "it in your session only — nothing is stored or shared. "
-                   "Text PDFs work; scanned image PDFs do not.")
-        up = st.file_uploader("Your book PDF", type=["pdf"],
-                              key="book_upload")
-        if up is not None and ss.uploaded_name != up.name:
-            with st.spinner("Reading your book and building its index... "
-                            "a chapter takes under a minute."):
-                emb, idx, chunks, npages = backend.build_uploaded_assets(
-                    up.getvalue())
-            if idx is None:
-                st.warning("No readable text found in that PDF "
-                           "(scanned books need OCR first). "
-                           "Robbins demo book is still active.")
-                ss.uploaded_assets, ss.uploaded_name = None, ""
-            else:
-                ss.uploaded_assets = (emb, idx, chunks)
-                ss.uploaded_name = up.name
-                st.success(f"Book ready: {up.name} — {npages} pages, "
-                           f"{len(chunks)} excerpts indexed. Now press "
-                           "'New case from my book'.")
-        elif ss.uploaded_name:
-            st.success(f"Practising from your book: {ss.uploaded_name}")
-        st.caption("📸 Or upload photos of book pages — RecallRx reads "
-                   "the text from the photos (OCR) and practises from it.")
-        pics = st.file_uploader("Book page photos", type=["jpg", "jpeg", "png"],
-                                accept_multiple_files=True, key="pic_upload")
-        if pics:
-            sig = ",".join(p.name for p in pics)
+        files = st.file_uploader(
+            "Upload your book — PDF or page photos",
+            type=["pdf", "jpg", "jpeg", "png"],
+            accept_multiple_files=True, key="book_upload")
+        if files:
+            sig = ",".join(f.name for f in files)
             if ss.uploaded_name != sig:
-                with st.spinner("Reading text from your photos..."):
-                    pages = backend.ocr_images([p.getvalue() for p in pics])
-                    emb, idx, chunks = backend.build_assets_from_pages(pages)
+                with st.spinner("Preparing your book..."):
+                    pdfs = [f for f in files
+                            if f.name.lower().endswith(".pdf")]
+                    pics = [f for f in files if f not in pdfs]
+                    if pdfs:
+                        emb, idx, chunks, _n = \
+                            backend.build_uploaded_assets(pdfs[0].getvalue())
+                    else:
+                        pages = backend.ocr_images(
+                            [f.getvalue() for f in pics])
+                        emb, idx, chunks = \
+                            backend.build_assets_from_pages(pages)
                 if idx is None:
-                    st.warning("Could not read text from those photos. "
-                               "Try clearer, straight photos with good light.")
+                    st.warning("We could not read that file. Try a clearer "
+                               "PDF or straight, well-lit page photos.")
                 else:
                     ss.uploaded_assets = (emb, idx, chunks)
                     ss.uploaded_name = sig
-                    st.success(f"Photos ready: {len(pages)} page(s) read, "
-                               f"{len(chunks)} excerpts indexed. Write your "
-                               "topic and press 'New case from my book'.")
+                    st.success("Your book is ready. Pick a topic above, "
+                               "then press Start practice.")
+        elif ss.uploaded_name:
+            st.success("Practising from your book.")
     b1, b2 = st.columns(2)
     with b1:
         if st.button("📞 Start practice", type="primary"):
