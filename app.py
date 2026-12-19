@@ -366,7 +366,7 @@ def render_tour():
     st.info(f"**{title}**\n\n{body}")
     # Spotlight the real element this step talks about.
     targets = ["Start practice", "Try a sample case", "Start practice",
-               "Mirror"]
+               "My progress"]
     components.html(
         "<script>(function(){try{var doc=window.parent.document;"
         "doc.querySelectorAll('.recallrx-spot').forEach(function(e){"
