@@ -169,6 +169,8 @@ h1.hero{text-align:center;font-size:27px;margin:12px 0 3px}
 .case{background:#0a3530;border:1px solid #155e54;border-radius:15px;
  padding:13px 14px;font-size:14px;line-height:1.6}
 .case b{color:#5eead4}
+.mcqbox{border:2px solid #2dd4bf;border-radius:18px;padding:14px 14px 6px;margin:12px 0;background:rgba(6,51,45,.65);box-shadow:0 0 0 1px rgba(45,212,191,.25),0 12px 30px rgba(0,0,0,.35)}
+.mcqtag{display:inline-block;background:#14b8a6;color:#04211d;font-size:11px;font-weight:800;letter-spacing:.1em;border-radius:8px;padding:3px 10px;margin-bottom:10px;text-transform:uppercase}
 .q{font-size:17px;font-weight:800;margin:15px 0 8px;line-height:1.45}
 .progress{height:6px;background:#0a3530;border-radius:4px;overflow:hidden;
  margin-bottom:12px}
@@ -474,8 +476,9 @@ def render_call(rotations):
         f'<div class="phone"><div class="progress"><i style="width:{pct}%">'
         f'</i></div><div class="step"><span>📞 {esc(case["title"])}</span>'
         f"<span>Step {i + 1} / {len(steps)}</span></div>"
+        f'<div class="mcqbox"><span class="mcqtag">📝 MCQ — Step {i + 1}</span>'
         f'<div class="case"><b>Case:</b> {esc(case["case_text"])}</div>'
-        f'<div class="q">Q. {esc(step["question"])}</div></div>',
+        f'<div class="q">Q. {esc(step["question"])}</div></div></div>',
         unsafe_allow_html=True)
 
     if st.button("🔁 Replay nurse call"):
@@ -486,6 +489,8 @@ def render_call(rotations):
     # the page; the correct answer key itself is only revealed after
     # Check. For strict answer privacy, move this block into a
     # declare_component that receives options without correct_answer.
+    st.markdown('<div class="mcqtag">Choose one answer</div>',
+                unsafe_allow_html=True)
     for letter in "ABCD":
         text = step["options"].get(letter, "")
         label = f"{letter}.  {text}"
