@@ -146,6 +146,8 @@ CSS = """
  color:#ecfdf5}
 #MainMenu,footer,header{visibility:hidden}
 .block-container{max-width:760px;padding-top:1.4rem}
+.headerbar{display:flex;justify-content:space-between;align-items:center;background:rgba(8,48,43,.92);border:1px solid #155e54;border-radius:16px;padding:10px 16px;margin-bottom:12px}
+.headerbar .tag{color:#7dd3c0;font-size:12px}
 .logo{text-align:center;font-size:13px;letter-spacing:.38em;color:#7dd3c0;
  text-transform:uppercase}
 .logo b{color:#fff}.logo span{color:#fb7185}
@@ -766,7 +768,9 @@ def main():
     background_component(danger_now)
     st.markdown(CSS, unsafe_allow_html=True)
     st.markdown(
-        '<div class="logo"><b>Recall</b><span>Rx</span> 🩺</div>'
+        '<div class="headerbar"><div class="logo"><b>Recall</b>'
+        '<span>Rx</span> 🩺</div>'
+        '<div class="tag">Practise · My progress · Ask a question</div></div>'
         '<h1 class="hero">Revision for house officers</h1>'
         '<div class="sub">Read the case, pick your answer, and tell us '
         "how sure you are.</div>"
