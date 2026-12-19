@@ -347,20 +347,6 @@ TOUR = [
 def render_tour():
     if st.session_state.tour_done:
         return
-    if st.session_state.tour_choice is None:
-        st.info("**Welcome to RecallRx**\n\nWould you like a quick tour "
-                "first, or go straight to practice?")
-        c1, c2 = st.columns(2)
-        with c1:
-            if st.button("Yes, show me the tour", type="primary"):
-                st.session_state.tour_choice = "yes"
-                st.rerun()
-        with c2:
-            if st.button("No, take me straight in"):
-                st.session_state.tour_choice = "no"
-                st.session_state.tour_done = True
-                st.rerun()
-        return
     i = st.session_state.tour_step
     title, body = TOUR[i]
     st.info(f"**{title}**\n\n{body}")
@@ -786,6 +772,26 @@ def main():
         "how sure you are.</div>"
         f'<div class="sub">🔥 {ss.cases_done} case(s) completed this session</div>',
         unsafe_allow_html=True)
+    if ss.tour_choice is None:
+        st.markdown(
+            '<div class="phone" style="text-align:center;padding:34px 22px">'
+            '<div style="font-size:44px">🩺</div>'
+            '<h2 style="margin:8px 0">Welcome to RecallRx</h2>'
+            '<div class="sub">Practise from your own book, and find out '
+            'where you are sure but wrong.</div>'
+            '<p style="font-size:17px;margin-top:16px">Would you like a '
+            'quick tour first?</p></div>', unsafe_allow_html=True)
+        c1, c2 = st.columns(2)
+        with c1:
+            if st.button("Yes, show me the tour", type="primary"):
+                ss.tour_choice = "yes"
+                st.rerun()
+        with c2:
+            if st.button("No, take me straight in"):
+                ss.tour_choice = "no"
+                ss.tour_done = True
+                st.rerun()
+        return
     render_tour()
     nav = st.columns(3)
     for col, (key, label) in zip(nav, [("call", "📞 Practise"),
