@@ -200,7 +200,7 @@ h1.hero{text-align:center;font-size:27px;margin:12px 0 3px}
 .tile.S{background:#064e3b;border:1px solid #34d399}
 .tile.L{background:#78350f;border:1px solid #fbbf24}
 .foot{text-align:center;font-size:11px;color:#4d8a7d;margin-top:20px}
-div[data-testid="stButton"]>button{border-radius:13px;font-weight:700;
+div[data-testid="stButton"]>button{border-radius:13px;font-weight:800;font-size:16px;min-height:52px;
  border:1.5px solid #155e54;background:#08302b;color:#ecfdf5;width:100%;
  padding:.65rem .8rem;text-align:left}
 div[data-testid="stButton"]>button:hover{border-color:#2dd4bf;color:#fff}
@@ -770,7 +770,7 @@ def main():
     st.markdown(
         '<div class="headerbar"><div class="logo"><b>Recall</b>'
         '<span>Rx</span> 🩺</div>'
-        '<div class="tag">Practise · My progress · Ask a question</div></div>'
+        '<div class="tag">Know what you don\'t know</div></div>'
         '<h1 class="hero">Revision for house officers</h1>'
         '<div class="sub">Read the case, pick your answer, and tell us '
         "how sure you are.</div>"
@@ -800,7 +800,8 @@ def main():
                 st.rerun()
         return
     render_tour()
-    nav = st.columns(3)
+    st.markdown('<div style="height:10px"></div>', unsafe_allow_html=True)
+    nav = st.columns(3, gap='medium')
     for col, (key, label) in zip(nav, [("call", "📞 Practise"),
                                        ("mirror", "🪞 My progress"),
                                        ("explain", "📖 Ask a question")]):
