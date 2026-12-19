@@ -770,7 +770,10 @@ def main():
         '<h1 class="hero">Revision for house officers</h1>'
         '<div class="sub">Read the case, pick your answer, and tell us '
         "how sure you are.</div>"
-        f'<div class="sub">🔥 {ss.cases_done} case(s) completed this session</div>',
+        f'<div class="sub">🔥 {ss.cases_done} case(s) completed · '
+        f'{len(ss.attempts)} question(s) answered this session</div>'
+        '<div class="progress"><i style="width:'
+        + str(min(100, ss.cases_done * 20)) + '%"></i></div>',
         unsafe_allow_html=True)
     if ss.tour_choice is None:
         st.markdown(
