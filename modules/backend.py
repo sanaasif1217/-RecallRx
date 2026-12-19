@@ -411,7 +411,7 @@ def mcqs_to_case(mcqs, topic, rotation):
         "nurse_call": (f"Doctor, please revise {topic} with me. "
                        f"I have {len(steps)} questions from your book."),
         "case_text": (f"Revision questions on {topic}, generated from "
-                      "your Robbins Pathology excerpts."),
+                      "your book excerpts."),
         "vitals": {},
         "steps": steps,
     }

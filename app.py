@@ -445,7 +445,7 @@ def render_call(rotations):
     b1, b2 = st.columns(2)
     with b1:
         if st.button("📞 New case from my book", type="primary"):
-            with st.spinner("Writing MCQs from your Robbins excerpts..."):
+            with st.spinner("Writing MCQs from your book excerpts..."):
                 mcqs, _chunks = backend.generate_mcqs(
                     topic, num_q=3, assets=ss.uploaded_assets)
                 case = backend.mcqs_to_case(mcqs, topic, rotation)
