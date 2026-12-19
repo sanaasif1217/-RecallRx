@@ -275,11 +275,11 @@ def background_component(danger: bool):
       requestAnimationFrame(draw);
     })();
   }
-  if(%s) cv.dataset.danger = '1';
+  if(__DANGER__) cv.dataset.danger = '1';
  }catch(e){/* CSS gradient fallback stays */}
 })();
 </script>
-""" % ("true" if danger else "false"),
+""".replace("__DANGER__", "true" if danger else "false"),
         height=0,
     )
 
