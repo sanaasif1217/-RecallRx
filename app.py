@@ -417,6 +417,11 @@ def render_call(rotations):
         topic = st.selectbox("Topic", rotations.get(rotation) or ["General"])
     with c3:
         ss.voice_on = st.toggle("🔊 Nurse voice", value=ss.voice_on)
+    custom_topic = st.text_input(
+        "✍️ Or write your own topic (from your uploaded book)",
+        placeholder="e.g. Diabetes, Heart failure, Asthma")
+    if custom_topic.strip():
+        topic = custom_topic.strip()
 
     with st.expander("📚 Upload your own book (PDF) — practise from it"):
         st.caption("Upload a book or chapter PDF you own. RecallRx reads "
