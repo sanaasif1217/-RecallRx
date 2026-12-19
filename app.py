@@ -364,6 +364,22 @@ def render_tour():
     i = st.session_state.tour_step
     title, body = TOUR[i]
     st.info(f"**{title}**\n\n{body}")
+    # Spotlight the real element this step talks about.
+    targets = ["Start practice", "Try a sample case", "Start practice",
+               "Mirror"]
+    components.html(
+        "<script>(function(){try{var doc=window.parent.document;"
+        "doc.querySelectorAll('.recallrx-spot').forEach(function(e){"
+        "e.classList.remove('recallrx-spot');e.style.outline='';"
+        "e.style.boxShadow='';});"
+        "var t=" + repr(targets) + "[" + str(i) + "];"
+        "var els=doc.querySelectorAll('button');"
+        "for(var j=0;j<els.length;j++){if(els[j].innerText.indexOf(t)>=0){"
+        "els[j].classList.add('recallrx-spot');"
+        "els[j].style.outline='3px solid #fb7185';"
+        "els[j].style.boxShadow='0 0 0 6px rgba(251,113,133,.35)';"
+        "els[j].scrollIntoView({behavior:'smooth',block:'center'});"
+        "break;}}}catch(e){}})();</script>", height=0)
     c1, c2, c3 = st.columns([1, 2, 1])
     with c1:
         if st.button("Skip tour"):
