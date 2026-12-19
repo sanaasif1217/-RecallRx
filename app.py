@@ -82,20 +82,61 @@ BUILTIN_DEMO_CASE = {
 }
 
 
+def _valid_case(case):
+    """A case file with the wrong shape must fall back to the built-in
+    demo instead of crashing the UI on a missing key."""
+    try:
+        if not isinstance(case, dict) or not case.get("steps"):
+            return False
+        for step in case["steps"]:
+            options = step["options"]
+            if set(options) != set("ABCD"):
+                return False
+            if step["correct_answer"] not in options:
+                return False
+            if not str(step["question"]).strip():
+                return False
+            if any(not str(v).strip() for v in options.values()):
+                return False
+        return True
+    except Exception:
+        return False
+
+
 def load_golden_case():
     try:
         with open("data/golden_case.json", encoding="utf-8") as f:
-            return json.load(f)
+            case = json.load(f)
+        if _valid_case(case):
+            case.setdefault("id", "golden-dka-001")
+            case.setdefault("title", "3 AM Call — Bed 12")
+            case.setdefault("is_demo", True)
+            case.setdefault("case_text", "")
+            case.setdefault("nurse_call", "")
+            case.setdefault("vitals", {})
+            for i, step in enumerate(case["steps"]):
+                step.setdefault("id", f"{case['id']}-s{i + 1}")
+                step.setdefault("concept", "General")
+                step.setdefault("explanation", "")
+                step.setdefault("source_pages", [])
+            return case
     except Exception:
-        return json.loads(json.dumps(BUILTIN_DEMO_CASE))
+        pass
+    return json.loads(json.dumps(BUILTIN_DEMO_CASE))
 
 
 def load_rotations():
     try:
         with open("data/rotations.json", encoding="utf-8") as f:
-            return json.load(f)
+            data = json.load(f)
+        clean = {str(k): [str(t) for t in v if str(t).strip()]
+                 for k, v in data.items()
+                 if isinstance(v, list) and v}
+        if clean:
+            return clean
     except Exception:
-        return {"Medicine": ["Diabetic ketoacidosis"]}
+        pass
+    return {"Medicine": ["Diabetic ketoacidosis"]}
 
 
 # ------------------------------------------------------------------- styling
@@ -274,7 +315,7 @@ def init_state():
         "checked": False, "attempts": [], "cases_done": 0,
         "tour_step": 0, "tour_done": False, "voice_on": True,
         "voice_nonce": 0, "voice_spoken_for": None, "screen": "call",
-        "streak": 6, "handover": None, "generated_mcqs": [],
+        "streak": 0, "handover": None, "generated_mcqs": [],
     }
     for k, v in defaults.items():
         st.session_state.setdefault(k, v)
@@ -398,6 +439,11 @@ def render_call(rotations):
         return
 
     # Nurse voice: speak once per case (replay button re-speaks).
+    if not ss.voice_on and ss.voice_spoken_for is not None:
+        components.html(
+            "<script>try{window.speechSynthesis.cancel();}catch(e){}</script>",
+            height=0)
+        ss.voice_spoken_for = None
     if ss.voice_on and ss.voice_spoken_for != case["id"]:
         nurse_voice(case.get("nurse_call", ""), ss.voice_nonce)
         ss.voice_spoken_for = case["id"]
@@ -508,6 +554,7 @@ def render_call(rotations):
         ss.checked = False
         if last:
             ss.cases_done += 1
+            ss.streak = ss.cases_done
         st.rerun()
 
 
@@ -528,7 +575,7 @@ def render_mirror():
         f'<div class="sub">You felt {overall["confidence"]*100:.0f}% sure. '
         f'You were {overall["accuracy"]*100:.0f}% right.</div>'
         f'<div class="big">{sign}{gap_pct:.0f}<span>%</span></div>'
-        '<div class="sub">overconfidence gap</div>',
+        f'<div class="sub">{"overconfidence" if gap_pct >= 0 else "underconfidence"} gap</div>',
         unsafe_allow_html=True)
     for label, value, color in [
             ("You thought", overall["confidence"], "#f43f5e"),
@@ -603,7 +650,8 @@ def render_explain():
                        "chunks.pkl from Abdul's repo (keep them private) "
                        "to enable this tab. The demo case still works.")
         else:
-            st.markdown(f'<div class="explain">{esc(text)}</div>',
+            st.markdown('<div class="explain">'
+                        + esc(text).replace("\n", "<br>") + "</div>",
                         unsafe_allow_html=True)
             with st.expander("Retrieved excerpts (with scores)"):
                 for c in chunks:
@@ -628,7 +676,7 @@ def main():
         '<h1 class="hero">Revision for house officers</h1>'
         '<div class="sub">Read the case, pick your answer, and tell us '
         "how sure you are.</div>"
-        f'<div class="sub">🔥 {ss.streak}-day streak</div>',
+        f'<div class="sub">🔥 {ss.cases_done} case(s) completed this session</div>',
         unsafe_allow_html=True)
     render_tour()
     nav = st.columns(3)

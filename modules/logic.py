@@ -65,7 +65,7 @@ def red_flags(vitals: dict):
     out = []
     for field, rule, message in RED_FLAG_RULES:
         value = (vitals or {}).get(field)
-        if isinstance(value, (int, float)) and rule(value):
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and rule(value):
             out.append((field, message))
     return out
 

@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from modules.backend import (  # noqa: E402
     get_groq_key, is_toc_noise, mcqs_to_case, mcqs_to_csv,
-    normalize_page_ref, parse_json_array,
+    normalize_page_ref, parse_json_array, sanitize_citations,
 )
 
 
@@ -65,6 +65,13 @@ def main():
         os.environ.pop("GROQ_API_KEY", None)
         if saved is not None:
             os.environ["GROQ_API_KEY"] = saved
+
+    # sanitize_citations drops pages that were not retrieved
+    assert sanitize_citations(
+        "Fluids first (PDF p. 1247). Insulin later (PDF p. 9999).",
+        [1247]) == "Fluids first (PDF p. 1247). Insulin later ."
+    assert normalize_page_ref(True) is None
+    assert normalize_page_ref(0) is None
 
     print("all backend tests passed")
 

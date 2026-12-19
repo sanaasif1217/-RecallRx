@@ -44,4 +44,7 @@ assert "Danger Zone hits (sure but wrong): 1" in text, text
 assert "Fluids in DKA" in text
 assert "no cases attempted" in handover_summary([], 0)
 
+# bool is not a vital sign
+assert red_flags({"glucose": True, "spo2": False}) == []
+
 print("all tests passed")

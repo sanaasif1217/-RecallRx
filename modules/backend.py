@@ -69,21 +69,29 @@ def get_groq_key():
 
 
 @_cache_resource
+def _load_assets_cached():
+    import faiss
+    from sentence_transformers import SentenceTransformer
+
+    embedder = SentenceTransformer(EMBED_MODEL)
+    index = faiss.read_index(INDEX_FILE)
+    with open(META_FILE, "rb") as f:
+        chunks = pickle.load(f)
+    return embedder, index, chunks
+
+
 def load_assets():
     """Abdul's load_assets(): embedder + FAISS index + chunk metadata.
 
     Returns (embedder, index, chunks), or (None, None, None) when the
-    index files / libraries are unavailable (demo mode).
+    index files / libraries are unavailable (demo mode). The missing-
+    files check runs before the cached loader so a demo-mode miss is
+    never cached — adding the files later works without a restart.
     """
+    if not (os.path.exists(INDEX_FILE) and os.path.exists(META_FILE)):
+        return None, None, None
     try:
-        import faiss
-        from sentence_transformers import SentenceTransformer
-
-        embedder = SentenceTransformer(EMBED_MODEL)
-        index = faiss.read_index(INDEX_FILE)
-        with open(META_FILE, "rb") as f:
-            chunks = pickle.load(f)
-        return embedder, index, chunks
+        return _load_assets_cached()
     except Exception:
         return None, None, None
 
@@ -104,6 +112,8 @@ def retrieve_chunks(query, top_k=6, min_score=0.20, skip_toc=True,
     """Abdul's retrieval: normalized embedding search over the FAISS
     index, over-fetching top_k*3, then filtering by score and TOC
     noise. Returns [{score, page, text}] best-first."""
+    if not str(query or "").strip() or top_k < 1:
+        return []
     embedder, index, chunks = assets if assets is not None else load_assets()
     if embedder is None or index is None or not chunks:
         return []
@@ -112,7 +122,10 @@ def retrieve_chunks(query, top_k=6, min_score=0.20, skip_toc=True,
 
         vec = embedder.encode([query], normalize_embeddings=True)
         vec = np.asarray(vec, dtype="float32")
-        scores, ids = index.search(vec, top_k * 3)
+        k = min(top_k * 3, len(chunks), getattr(index, "ntotal", len(chunks)))
+        if k < 1:
+            return []
+        scores, ids = index.search(vec, k)
         out = []
         for score, i in zip(scores[0], ids[0]):
             if not (0 <= i < len(chunks)) or float(score) < min_score:
@@ -181,10 +194,10 @@ def parse_json_array(raw):
 def normalize_page_ref(raw):
     """Normalize a page reference to an int page number, or None.
     Accepts 1247, "1247", "p. 1247", "PDF p. 1247", "(PDF p. 1247)"."""
-    if raw is None:
+    if raw is None or isinstance(raw, bool):
         return None
     if isinstance(raw, int):
-        return raw
+        return raw if raw > 0 else None
     match = re.search(r"\d+", str(raw))
     return int(match.group()) if match else None
 
@@ -245,7 +258,10 @@ def generate_mcqs(topic, num_q=3, top_k=6, skip_toc=True,
             continue
         options = item.get("options") or []
         correct = item.get("correct_index")
-        if len(options) != 4 or correct not in (0, 1, 2, 3):
+        if (len(options) != 4 or isinstance(correct, bool)
+                or correct not in (0, 1, 2, 3)
+                or not str(item.get("question", "")).strip()
+                or any(not str(o).strip() for o in options)):
             continue
         page = normalize_page_ref(item.get("page_reference"))
         mcqs.append({
@@ -257,6 +273,19 @@ def generate_mcqs(topic, num_q=3, top_k=6, skip_toc=True,
             "page_reference": page if page in allowed_pages else "",
         })
     return mcqs, chunks
+
+
+def sanitize_citations(text, allowed_pages):
+    """Drop inline (PDF p. N) citations that were not retrieved, so a
+    generated answer can never cite a page the book search did not
+    actually return."""
+    allowed = {normalize_page_ref(p) for p in allowed_pages or []}
+
+    def _keep(match):
+        return match.group(0) if int(match.group(1)) in allowed else ""
+
+    cleaned = re.sub(r"\(PDF p\.\s*(\d+)\)", _keep, str(text or ""))
+    return re.sub(r"[ \t]{2,}", " ", cleaned).strip()
 
 
 def ask_book(question, top_k=6, skip_toc=True, model=DEFAULT_MODEL):
@@ -276,6 +305,9 @@ def ask_book(question, top_k=6, skip_toc=True, model=DEFAULT_MODEL):
     )
     user_prompt = f"Excerpts:\n{_excerpts_block(chunks)}\n\nQuestion: {question}"
     answer = call_groq(model, system_prompt, user_prompt)
+    if answer:
+        answer = sanitize_citations(
+            answer, [c.get("page") for c in chunks])
     return (answer or chunks[0]["text"][:1500]), chunks
 
 
