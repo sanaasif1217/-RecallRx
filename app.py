@@ -146,6 +146,11 @@ CSS = """
  color:#ecfdf5}
 #MainMenu,footer,header{visibility:hidden}
 .block-container{max-width:760px;padding-top:1.4rem}
+*{font-family:'Inter','Segoe UI',Arial,sans-serif}
+.block-container{max-width:880px;padding-top:1.2rem}
+h1.hero{letter-spacing:-.5px}
+div[data-testid='stButton']>button{transition:all .15s ease}
+div[data-testid='stButton']>button:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(20,184,166,.25)}
 .st-key-mainnav{background:rgba(20,184,166,.14);border:2px solid #14b8a6;border-radius:18px;padding:12px 12px 4px;margin:14px 0 18px}
 .st-key-mainnav button{font-size:17px !important}
 .headerbar{display:flex;justify-content:space-between;align-items:center;background:rgba(8,48,43,.92);border:1px solid #155e54;border-radius:16px;padding:10px 16px;margin-bottom:12px}
