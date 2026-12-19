@@ -1,7 +1,10 @@
+![RecallRx — Revision for house officers](docs/banner.svg)
+
 # RecallRx — Catching Confident Mistakes Before They Reach Patients
 
 **HEC Pak Angels Generative AI Cohort · Mid-Term Hackathon**
 
+**Live demo:** https://recallrx.streamlit.app/  
 **Project repository:** https://github.com/sanaasif1217/-RecallRx
 
 ![Streamlit](https://img.shields.io/badge/Streamlit-Python-FF4B4B)
