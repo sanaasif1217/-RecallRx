@@ -535,7 +535,7 @@ def render_call(rotations):
     i = ss.step_i
     if i >= len(steps):
         ss.handover = handover_summary(ss.attempts, ss.cases_done)
-        st.success("Case complete. Open the Mirror to see where you were "
+        st.success("Case complete. Open My Progress to see where you were "
                    "confidently wrong.")
         st.markdown(f'<div class="explain"><b>📋 Shift handover</b><br>'
                     f"{esc(ss.handover)}</div>", unsafe_allow_html=True)
@@ -553,9 +553,24 @@ def render_call(rotations):
         f'<div class="q">Q. {esc(step["question"])}</div></div></div>',
         unsafe_allow_html=True)
 
+    # Nurse also reads the MCQ aloud: question + options, once per step.
+    spoken_key = f"{case['id']}-{i}"
+    if ss.voice_on and ss.get("mcq_spoken_for") != spoken_key:
+        opts = ". ".join(
+            f"Option {chr(65 + j)}: {o}"
+            for j, o in enumerate(step["options"]))
+        ss.voice_nonce += 1
+        nurse_voice(f"Question. {step['question']} {opts}", ss.voice_nonce)
+        ss["mcq_spoken_for"] = spoken_key
     if st.button("🔁 Replay nurse call"):
         ss.voice_nonce += 1
         nurse_voice(case.get("nurse_call", ""), ss.voice_nonce)
+    if st.button("🔊 Read the question aloud"):
+        opts = ". ".join(
+            f"Option {chr(65 + j)}: {o}"
+            for j, o in enumerate(step["options"]))
+        ss.voice_nonce += 1
+        nurse_voice(f"Question. {step['question']} {opts}", ss.voice_nonce)
 
     # Options A-D. NOTE: pure-Streamlit rendering means option text is in
     # the page; the correct answer key itself is only revealed after
