@@ -557,8 +557,8 @@ def render_call(rotations):
     spoken_key = f"{case['id']}-{i}"
     if ss.voice_on and ss.get("mcq_spoken_for") != spoken_key:
         opts = ". ".join(
-            f"Option {chr(65 + j)}: {o}"
-            for j, o in enumerate(step["options"]))
+            f"Option {letter}: {text}"
+            for letter, text in step["options"].items())
         ss.voice_nonce += 1
         nurse_voice(f"Question. {step['question']} {opts}", ss.voice_nonce)
         ss["mcq_spoken_for"] = spoken_key
@@ -567,8 +567,8 @@ def render_call(rotations):
         nurse_voice(case.get("nurse_call", ""), ss.voice_nonce)
     if st.button("🔊 Read the question aloud"):
         opts = ". ".join(
-            f"Option {chr(65 + j)}: {o}"
-            for j, o in enumerate(step["options"]))
+            f"Option {letter}: {text}"
+            for letter, text in step["options"].items())
         ss.voice_nonce += 1
         nurse_voice(f"Question. {step['question']} {opts}", ss.voice_nonce)
 
