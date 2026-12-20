@@ -493,7 +493,7 @@ def render_call(rotations):
         if st.button("📞 Start practice", type="primary"):
             with st.spinner("Writing MCQs from your book excerpts..."):
                 mcqs, _chunks = backend.generate_mcqs(
-                    topic, num_q=3, assets=ss.uploaded_assets)
+                    topic, num_q=10, assets=ss.uploaded_assets)
                 case = backend.mcqs_to_case(mcqs, topic, rotation)
                 ss.generated_mcqs = mcqs
             if case is None:
