@@ -203,12 +203,15 @@ h1.hero{text-align:center;font-size:27px;margin:12px 0 3px}
  background:linear-gradient(90deg,#1b6a5e,transparent)}
 .confhead{color:#fda4af}
 .confhead::after{background:linear-gradient(90deg,#9f1239,transparent)}
+[class*='st-key-opt-']{width:100% !important;align-self:stretch}
+[class*='st-key-opt-'] [data-testid='stButton']{width:100% !important}
 [class*='st-key-opt-'] button{display:flex;align-items:center;gap:13px;
- justify-content:flex-start;text-align:left;width:100%;min-height:58px;
+ justify-content:flex-start;text-align:left;width:100% !important;
+ box-sizing:border-box;min-height:58px;
  padding:13px 16px;background:#0a3530;border:1.5px solid #1b6a5e;
  font-size:16px;font-weight:600;line-height:1.45;white-space:normal}
 [class*='st-key-opt-'] button:hover{border-color:#2dd4bf;background:#0d423a}
-[class*='st-key-opt-'] button p{margin:0;text-align:left;white-space:normal}
+[class*='st-key-opt-'] button p{flex:1;margin:0;text-align:left;white-space:normal}
 [class*='st-key-opt-'] button::before{flex:0 0 auto;width:32px;height:32px;
  border-radius:50%;background:rgba(4,33,29,.75);border:2px solid #2dd4bf;
  color:#5eead4;font-size:15px;font-weight:800;display:flex;
@@ -705,7 +708,7 @@ def render_call(rotations):
                 elif letter == ss.selected:
                     label += "  ✗"
             if st.button(label, key=f"opt-{letter}",
-                         disabled=ss.checked):
+                         disabled=ss.checked, use_container_width=True):
                 ss.selected = letter
                 st.rerun()
 
