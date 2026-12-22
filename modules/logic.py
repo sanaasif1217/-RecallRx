@@ -88,9 +88,12 @@ def handover_summary(attempts, cases_done: int) -> str:
         c = a.get("concept", "General")
         if c not in revise:
             revise.append(c)
+    def _plural(n, word):
+        return f"{n} {word if n == 1 else word + 's'}"
+
     lines = [
-        f"Shift handover: {cases_done} cases completed, "
-        f"{len(rows)} questions answered.",
+        f"Shift handover: {_plural(cases_done, 'case')} completed, "
+        f"{_plural(len(rows), 'question')} answered.",
         f"🚨 Sure but wrong: {len(danger)} — revise these first. "
         f"📚 Still learning: {len(gap)}. "
         f"✅ Confident and correct: {zones.count('Solid')}. "

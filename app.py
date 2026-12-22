@@ -5,7 +5,7 @@ Transformers retrieval over Robbins Pathology with page citations,
 Groq MCQ generation + cited book chat, CSV/JSON export.
 Frontend (this file, by Sana Asif): teal-green night-ward design,
 English MCQs, Sure/Not sure/Guess confidence, four zones, Danger
-takeover, calibration Mirror, tour, nurse voice, red-flag vitals,
+takeover, My Progress calibration view, tour, nurse voice, red-flag vitals,
 shift-handover summary.
 
 book.index + chunks.pkl are NOT shipped (copyrighted Robbins text) —
@@ -35,7 +35,7 @@ BUILTIN_DEMO_CASE = {
     "id": "golden-dka-001", "title": "3 AM Call — Bed 12", "is_demo": True,
     "rotation": "Medicine", "topic": "Diabetic ketoacidosis",
     "nurse_call": ("Doctor, Bed 12. A 24-year-old man with type 1 diabetes "
-                   "is vomiting and breathing fast. Glucose is 480, BP is "
+                   "is vomiting and breathing fast. Glucose is 480 mg/dL, BP is "
                    "90 over 60. Please come quickly."),
     "case_text": ("A 24-year-old man with type 1 diabetes presents with "
                   "vomiting and rapid breathing. He missed his insulin "
@@ -145,6 +145,9 @@ CSS = """
 .stApp{background:radial-gradient(ellipse at 50% -20%,#0a4a41 0%,#06332d 55%,#04211d 100%);
  color:#ecfdf5}
 #MainMenu,footer,header{visibility:hidden}
+[data-testid='stToolbar'],[data-testid='stDecoration'],[data-testid='stStatusWidget'],.stDeployButton{display:none !important}
+div[data-testid='stButton']>button:disabled{opacity:.45;cursor:not-allowed}
+[class*='st-key-opt-'] button:disabled{opacity:1;cursor:default}
 .block-container{max-width:760px;padding-top:1.4rem}
 *{font-family:'Inter','Segoe UI',Arial,sans-serif}
 .block-container{max-width:880px;padding-top:1.2rem}
@@ -223,6 +226,24 @@ def esc(text):
     return html.escape(str(text or ""))
 
 
+def plural(n, singular, plural_form=None):
+    return f"{n} {singular if n == 1 else (plural_form or singular + 's')}"
+
+
+def scroll_to(anchor_id, nonce):
+    """Auto-scroll the parent page to an anchor div. Retries for a few
+    seconds because Streamlit renders elements after this component."""
+    components.html(
+        "<script>(function(){var tries=0;"
+        "function go(){try{var el=window.parent.document"
+        ".getElementById(" + repr(anchor_id) + ");"
+        "if(el){el.scrollIntoView({behavior:'smooth',block:'start'});"
+        "return;}}catch(e){}"
+        "if(++tries<12)setTimeout(go,300);}"
+        "setTimeout(go,150);})();</script>"
+        f"<!-- scroll {esc(anchor_id)} {nonce} -->", height=0)
+
+
 def background_component(danger: bool):
     """Interactive medical background: monitor dots + crosses repel from
     the mouse, faint ECG line, whole background turns deep red on Danger.
@@ -248,9 +269,9 @@ def background_component(danger: bool):
     function resize(){W=cv.width=window.parent.innerWidth;
                       H=cv.height=window.parent.innerHeight;}
     resize(); window.parent.addEventListener('resize', resize);
-    for(var i=0;i<115;i++) parts.push({x:Math.random(),y:Math.random(),
+    for(var i=0;i<55;i++) parts.push({x:Math.random(),y:Math.random(),
       z:.3+Math.random()*.7,r:Math.random()*2+.6,tw:Math.random()*6.28,
-      cross:Math.random()<.2,
+      cross:Math.random()<.2,iconFlag:Math.random()<.35,
       icon:['🩺','💊','🩹','💉','🌡️','❤️','🧠','🦴'][Math.floor(Math.random()*8)]});
     window.parent.addEventListener('mousemove',function(e){mx=e.clientX;my=e.clientY;});
     (function draw(){
@@ -275,15 +296,16 @@ def background_component(danger: bool):
             y=s.y*H+Math.cos(t*.2+s.tw)*6*s.z;
         var dx=x-mx,dy=y-my,d=Math.sqrt(dx*dx+dy*dy);
         if(d<125){var f=(125-d)/125*27*s.z;x+=dx/(d||1)*f;y+=dy/(d||1)*f;}
-        var a=.3+.7*Math.abs(Math.sin(t*1.3+s.tw));
+        var a=.12+.3*Math.abs(Math.sin(t*1.3+s.tw));
         ctx.fillStyle=danger>0?'rgba(255,170,180,'+a+')'
                               :'rgba(140,255,220,'+a+')';
         ctx.shadowBlur=9*s.z;
         ctx.shadowColor=danger>0?'#f43f5e':'#2dd4bf';
         if(s.cross){var L=5*s.z+2,w=1.8*s.z+.6;
           ctx.fillRect(x-w/2,y-L/2,w,L);ctx.fillRect(x-L/2,y-w/2,L,w);}
-        else if(s.z>.72){ctx.font=(13*s.z+5)+'px serif';
-          ctx.globalAlpha=a*.85;ctx.fillText(s.icon,x,y);
+        else if(s.iconFlag&&s.z>.6){ctx.font=(11*s.z+4)+'px serif';
+          var ix=s.x<.5?s.x*.14*W:(.86+(s.x-.5)*.28)*W;
+          ctx.globalAlpha=.16;ctx.fillText(s.icon,ix,y);
           ctx.globalAlpha=1;}
         else{ctx.beginPath();ctx.arc(x,y,s.r*s.z+.3,0,6.29);ctx.fill();}
         ctx.shadowBlur=0;}
@@ -332,24 +354,27 @@ def init_state():
         "voice_nonce": 0, "voice_spoken_for": None, "screen": "call",
         "streak": 0, "handover": None, "generated_mcqs": [],
         "uploaded_assets": None, "uploaded_name": "",
+        "scroll_target": None, "scroll_nonce": 0,
     }
     for k, v in defaults.items():
         st.session_state.setdefault(k, v)
 
 
 TOUR = [
-    ("Step 1 of 4 — The case",
-     "It is 3 AM and the ward is calling. Read the case first — "
-     "just like a real night duty."),
-    ("Step 2 of 4 — Your answer",
-     "Then pick your answer from A, B, C, D. Questions are always "
-     "in English, exam style."),
+    ("Step 1 of 4 — Start a case",
+     "This is your practice page. The highlighted button starts "
+     "10 MCQs from your book on the topic you pick below."),
+    ("Step 2 of 4 — Or try the sample first",
+     "New here? The highlighted sample case shows how it works "
+     "right away — no book or setup needed."),
     ("Step 3 of 4 — How sure are you?",
-     "This is what makes RecallRx different: with your answer, tell "
-     "us how sure you are — Sure, Not sure, or Guess."),
-    ("Step 4 of 4 — The Danger Zone",
-     "If you were Sure and your answer is wrong, the red Danger Zone "
-     "appears. In the Mirror you will see your overconfidence gap."),
+     "Inside each case, after picking your answer (A, B, C or D), "
+     "you also say how sure you are — Sure, Not sure, or Guess. "
+     "That is what makes RecallRx different."),
+    ("Step 4 of 4 — My progress",
+     "If you were Sure and wrong, the red Danger Zone appears in "
+     "the case. The highlighted My progress tab shows your "
+     "overconfidence gap over time."),
 ]
 
 
@@ -363,18 +388,21 @@ def render_tour():
     targets = ["Start practice", "Try a sample case", "Start practice",
                "My progress"]
     components.html(
-        "<script>(function(){try{var doc=window.parent.document;"
+        "<script>(function(){var t=" + repr(targets) + "[" + str(i) + "];"
+        "var tries=0;function go(){try{var doc=window.parent.document;"
         "doc.querySelectorAll('.recallrx-spot').forEach(function(e){"
         "e.classList.remove('recallrx-spot');e.style.outline='';"
         "e.style.boxShadow='';});"
-        "var t=" + repr(targets) + "[" + str(i) + "];"
         "var els=doc.querySelectorAll('button');"
         "for(var j=0;j<els.length;j++){if(els[j].innerText.indexOf(t)>=0){"
         "els[j].classList.add('recallrx-spot');"
         "els[j].style.outline='3px solid #fb7185';"
         "els[j].style.boxShadow='0 0 0 6px rgba(251,113,133,.35)';"
         "els[j].scrollIntoView({behavior:'smooth',block:'center'});"
-        "break;}}}catch(e){}})();</script>", height=0)
+        "return;}}"
+        "if(++tries<12)setTimeout(go,300);"
+        "}catch(e){if(++tries<12)setTimeout(go,300);}}"
+        "setTimeout(go,150);})();</script>", height=0)
     c1, c2, c3 = st.columns([1, 2, 1])
     with c1:
         if st.button("Skip tour"):
@@ -386,7 +414,7 @@ def render_tour():
             + " ".join("●" if j == i else "○" for j in range(len(TOUR)))
             + "</div>", unsafe_allow_html=True)
     with c3:
-        if st.button("Next →" if i < len(TOUR) - 1 else "Start ✓",
+        if st.button("Next →" if i < len(TOUR) - 1 else "Done ✓",
                      type="primary"):
             if i < len(TOUR) - 1:
                 st.session_state.tour_step += 1
@@ -401,10 +429,11 @@ def vitals_html(case):
         return ""
     flagged = {f for f, _ in red_flags(v)}
     cards = [
-        ("hr", "HR", v.get("hr", "—")),
-        ("systolic_bp", "BP", f"{v.get('systolic_bp','—')}/{v.get('diastolic_bp','—')}"),
-        ("glucose", "Glucose", v.get("glucose", "—")),
-        ("spo2", "SpO₂", f"{v.get('spo2','—')}%"),
+        ("hr", "HR (bpm)", v.get("hr", "—")),
+        ("systolic_bp", "BP (mmHg)",
+         f"{v.get('systolic_bp','—')}/{v.get('diastolic_bp','—')}"),
+        ("glucose", "Glucose (mg/dL)", v.get("glucose", "—")),
+        ("spo2", "SpO₂ (%)", f"{v.get('spo2','—')}%"),
     ]
     out = ['<div class="vitals">']
     for field, label, value in cards:
@@ -429,8 +458,10 @@ ZONE_MSG = {
 def start_case(case):
     st.session_state.update(case=case, step_i=0, selected=None,
                             confidence=None, checked=False, handover=None,
-                            voice_spoken_for=None)
+                            voice_spoken_for=None,
+                            scroll_target="recallrx-case-anchor")
     st.session_state.voice_nonce += 1
+    st.session_state.scroll_nonce += 1
 
 
 def render_call(rotations):
@@ -457,6 +488,11 @@ def render_call(rotations):
         placeholder="e.g. Diabetes, Heart failure, Asthma", key="custom_topic_box")
     if custom_topic.strip():
         topic = custom_topic.strip()
+        st.caption("✓ Your written topic will be used instead of the "
+                   "rotation/topic dropdowns above.")
+    else:
+        st.caption("Leave blank to use the dropdowns above. If you write "
+                   "a topic, it replaces them.")
 
     with st.expander("📚 Use your own book (optional)"):
         files = st.file_uploader(
@@ -510,9 +546,9 @@ def render_call(rotations):
     case = ss.case
     if not case:
         st.markdown(
-            '<div class="phone"><div class="case">New here? Press <b>Try a sample case first</b>. Ready? Press <b>Start practice</b>. Or pick a rotation and '
-            "topic, then press <b>Start practice</b> — or try a sample case "
-            "to see how it works right away.</div></div>",
+            '<div class="phone"><div class="case">👆 New here? '
+            "<b>Try a sample case first</b> — it takes one minute and "
+            "needs no setup.</div></div>",
             unsafe_allow_html=True)
         return
 
@@ -526,6 +562,11 @@ def render_call(rotations):
         nurse_voice(case.get("nurse_call", ""), ss.voice_nonce)
         ss.voice_spoken_for = case["id"]
 
+    st.markdown('<div id="recallrx-case-anchor"></div>',
+                unsafe_allow_html=True)
+    if ss.scroll_target == "recallrx-case-anchor":
+        scroll_to("recallrx-case-anchor", ss.scroll_nonce)
+        ss.scroll_target = None
     st.markdown(vitals_html(case), unsafe_allow_html=True)
     if case.get("is_demo"):
         st.caption("Demo case — fictional, for practice. "
@@ -578,6 +619,21 @@ def render_call(rotations):
     # declare_component that receives options without correct_answer.
     st.markdown('<div class="mcqtag">Choose one answer</div>',
                 unsafe_allow_html=True)
+    opt_css = ""
+    if ss.checked:
+        opt_css += (f".st-key-opt-{step['correct_answer']} button{{"
+                    "background:linear-gradient(145deg,#059669,#047857) !important;"
+                    "border:2px solid #34d399 !important;color:#fff !important}")
+        if ss.selected and ss.selected != step["correct_answer"]:
+            opt_css += (f".st-key-opt-{ss.selected} button{{"
+                        "background:linear-gradient(145deg,#9f1239,#881337) !important;"
+                        "border:2px solid #fb7185 !important;color:#fff !important}")
+    elif ss.selected:
+        opt_css += (f".st-key-opt-{ss.selected} button{{"
+                    "background:linear-gradient(145deg,#14b8a6,#0d9488) !important;"
+                    "border:2px solid #2dd4bf !important;color:#fff !important}")
+    if opt_css:
+        st.markdown(f"<style>{opt_css}</style>", unsafe_allow_html=True)
     for letter in "ABCD":
         text = step["options"].get(letter, "")
         label = f"{letter}.  {text}"
@@ -588,7 +644,7 @@ def render_call(rotations):
                 label += "  ✗"
         elif ss.selected == letter:
             label = "● " + label
-        if st.button(label, key=f"opt-{step['id']}-{letter}",
+        if st.button(label, key=f"opt-{letter}",
                      disabled=ss.checked):
             ss.selected = letter
             st.rerun()
@@ -596,18 +652,33 @@ def render_call(rotations):
     if not ss.checked:
         st.markdown("**How sure are you about your answer?**")
         st.caption("Scoring: Sure = 90% · Not sure = 55% · Guess = 25%. "
-                   "The Mirror compares this with how often you are right.")
+                   "My progress compares this with how often you are right.")
+        conf_names = ["Sure", "Not sure", "Guess"]
+        if ss.confidence in conf_names:
+            ci = conf_names.index(ss.confidence)
+            st.markdown(
+                f"<style>.st-key-conf-{ci} button{{"
+                "background:linear-gradient(145deg,#14b8a6,#0d9488) !important;"
+                "border:2px solid #2dd4bf !important;color:#fff !important}"
+                "</style>", unsafe_allow_html=True)
         cols = st.columns(3)
-        for col, (name, sub) in zip(cols, [
+        for ci, (col, (name, sub)) in enumerate(zip(cols, [
                 ("Sure", "I am certain"), ("Not sure", "some doubt"),
-                ("Guess", "guessing")]):
+                ("Guess", "guessing")])):
             with col:
                 mark = "● " if ss.confidence == name else ""
-                if st.button(f"{mark}{name}\n{sub}", key=f"conf-{name}"):
+                if st.button(f"{mark}{name}\n{sub}", key=f"conf-{ci}"):
                     ss.confidence = name
                     st.rerun()
-        if st.button("Check answer ✓", type="primary",
-                     disabled=not (ss.selected and ss.confidence)):
+        ready = bool(ss.selected and ss.confidence)
+        if not ready:
+            st.caption("Pick an answer above, then tell us how sure you "
+                       "are — then Check answer will switch on."
+                       if not ss.selected else
+                       "Now tell us how sure you are — then Check answer "
+                       "will switch on.")
+        if st.button("Check answer ✓", type="primary", key="check-answer-btn",
+                     disabled=not ready):
             correct = ss.selected == step["correct_answer"]
             zone = classify_zone(ss.confidence, correct)
             ss.attempts.append({
@@ -616,10 +687,17 @@ def render_call(rotations):
                 "selected": ss.selected, "correct": correct, "zone": zone,
             })
             ss.checked = True
+            ss.scroll_target = "recallrx-feedback-anchor"
+            ss.scroll_nonce += 1
             st.rerun()
         return
 
     # ---- feedback ----
+    st.markdown('<div id="recallrx-feedback-anchor"></div>',
+                unsafe_allow_html=True)
+    if ss.scroll_target == "recallrx-feedback-anchor":
+        scroll_to("recallrx-feedback-anchor", ss.scroll_nonce)
+        ss.scroll_target = None
     correct = ss.selected == step["correct_answer"]
     zone = classify_zone(ss.confidence, correct)
     st.markdown(
@@ -659,6 +737,8 @@ def render_call(rotations):
         f"<br>{chips}</div>" + quote_html, unsafe_allow_html=True)
     last = i + 1 >= len(steps)
     if st.button("Finish case →" if last else "Next step →", type="primary"):
+        ss.scroll_target = "recallrx-case-anchor"
+        ss.scroll_nonce += 1
         ss.step_i += 1
         ss.selected = None
         ss.confidence = None
@@ -683,13 +763,25 @@ def render_mirror():
     st.caption("How scoring works: Sure = 90%, Not sure = 55%, "
                "Guess = 25%. Gap = average stated confidence − accuracy. "
                "Positive gap = overconfident.")
+    if overall["n"] < 10:
+        st.caption(f"Based on {plural(overall['n'], 'question')} so far — "
+                   "answer more for a reliable mirror. Small numbers "
+                   "swing a lot.")
     gap_pct = overall["gap"] * 100
     sign = "+" if gap_pct >= 0 else ""
+    if gap_pct >= 10:
+        gap_color, gap_label = "#fb7185", "overconfidence gap"
+    elif gap_pct > -10:
+        gap_color, gap_label = "#2dd4bf", "gap — well calibrated"
+    else:
+        gap_color = "#34d399"
+        gap_label = "underconfidence gap — you knew more than you felt"
     st.markdown(
         f'<div class="sub">You felt {overall["confidence"]*100:.0f}% sure. '
         f'You were {overall["accuracy"]*100:.0f}% right.</div>'
-        f'<div class="big">{sign}{gap_pct:.0f}<span>%</span></div>'
-        f'<div class="sub">{"overconfidence" if gap_pct >= 0 else "underconfidence"} gap</div>',
+        f'<div class="big">{sign}{gap_pct:.0f}'
+        f'<span style="color:{gap_color}">%</span></div>'
+        f'<div class="sub">{gap_label}</div>',
         unsafe_allow_html=True)
     for label, value, color in [
             ("You thought", overall["confidence"], "#f43f5e"),
@@ -713,7 +805,7 @@ def render_mirror():
         st.markdown(
             f'<div class="tile {zone_cls[z]}"><b>{esc(row["concept"])}</b>'
             f'<br><small>{zone_note[z]} • gap {row["gap"]*100:+.0f}%'
-            f'{" • " + str(row["danger_count"]) + " danger hit(s)" if row["danger_count"] else ""}'
+            f'{" • " + plural(row["danger_count"], "danger hit") if row["danger_count"] else ""}'
             "</small></div>", unsafe_allow_html=True)
     # Export (Abdul's export feature, kept): attempts CSV + Anki txt
     buf = io.StringIO()
@@ -765,6 +857,11 @@ def render_explain():
                        "chunks.pkl from Abdul's repo (keep them private) "
                        "to enable this tab. The demo case still works.")
         else:
+            st.markdown('<div id="recallrx-explain-anchor"></div>',
+                        unsafe_allow_html=True)
+            st.session_state.scroll_nonce += 1
+            scroll_to("recallrx-explain-anchor",
+                      st.session_state.scroll_nonce)
             st.markdown('<div class="explain">'
                         + esc(text).replace("\n", "<br>") + "</div>",
                         unsafe_allow_html=True)
@@ -786,18 +883,21 @@ def main():
                           ["correct_answer"]) == "Danger")
     background_component(danger_now)
     st.markdown(CSS, unsafe_allow_html=True)
-    st.markdown(
-        '<div class="headerbar"><div class="logo"><b>Recall</b>'
-        '<span>Rx</span> 🩺</div>'
-        '<div class="tag">Know what you don\'t know</div></div>'
-        '<h1 class="hero">Revision for house officers</h1>'
-        '<div class="sub">Read the case, pick your answer, and tell us '
-        "how sure you are.</div>"
-        f'<div class="sub">🔥 {ss.cases_done} cases completed · '
-        f'{len(ss.attempts)} questions answered this session</div>'
-        '<div class="progress"><i style="width:'
-        + str(min(100, ss.cases_done * 20)) + '%"></i></div>',
-        unsafe_allow_html=True)
+    header = ('<div class="headerbar"><div class="logo"><b>Recall</b>'
+              '<span>Rx</span> 🩺</div>'
+              '<div class="tag">Know what you don\'t know</div></div>')
+    if ss.tour_choice is not None:
+        header += ('<h1 class="hero">Revision for house officers</h1>'
+                   '<div class="sub">Read the case, pick your answer, '
+                   "and tell us how sure you are.</div>")
+        if ss.cases_done or ss.attempts:
+            header += (
+                f'<div class="sub">🔥 {plural(ss.cases_done, "case")} '
+                f"completed · {plural(len(ss.attempts), 'question')} "
+                "answered this session</div>"
+                '<div class="progress"><i style="width:'
+                + str(min(100, ss.cases_done * 20)) + '%"></i></div>')
+    st.markdown(header, unsafe_allow_html=True)
     if ss.tour_choice is None:
         st.markdown(
             '<div class="phone" style="text-align:center;padding:34px 22px">'
