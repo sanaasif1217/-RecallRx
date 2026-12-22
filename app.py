@@ -181,9 +181,56 @@ h1.hero{text-align:center;font-size:27px;margin:12px 0 3px}
 .case{background:#0a3530;border:1px solid #155e54;border-radius:15px;
  padding:13px 14px;font-size:14px;line-height:1.6}
 .case b{color:#5eead4}
-.mcqbox{border:2px solid #2dd4bf;border-radius:18px;padding:14px 14px 6px;margin:12px 0;background:rgba(6,51,45,.65);box-shadow:0 0 0 1px rgba(45,212,191,.25),0 12px 30px rgba(0,0,0,.35)}
 .mcqtag{display:inline-block;background:#14b8a6;color:#04211d;font-size:11px;font-weight:800;letter-spacing:.1em;border-radius:8px;padding:3px 10px;margin-bottom:10px;text-transform:uppercase}
-.q{font-size:17px;font-weight:800;margin:15px 0 8px;line-height:1.45}
+/* --- MCQ exam card: case / question / options / confidence sections --- */
+.st-key-mcqcard{background:linear-gradient(180deg,rgba(6,42,38,.97),rgba(4,32,29,.97));
+ border:2px solid #155e54;border-radius:26px;padding:20px 20px 12px;margin-top:14px;
+ box-shadow:0 30px 60px rgba(0,0,0,.5),0 0 70px rgba(20,184,166,.22)}
+.st-key-mcqcard [data-testid='stVerticalBlock']{gap:.55rem}
+.seclabel{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.12em;
+ text-transform:uppercase;border-radius:8px;padding:3px 10px;margin-bottom:9px}
+.casecard{background:rgba(20,184,166,.10);border:1.5px solid #1b6a5e;
+ border-left:6px solid #14b8a6;border-radius:15px;padding:13px 15px 14px;margin:4px 0 2px}
+.casecard .seclabel{background:#14b8a6;color:#04211d}
+.casetext{font-size:15.5px;line-height:1.65;color:#ecfdf5}
+.qcard{background:rgba(4,33,29,.85);border:1.5px solid #2dd4bf;border-radius:15px;
+ padding:13px 15px 15px;margin:10px 0 2px;box-shadow:0 0 0 1px rgba(45,212,191,.2)}
+.qcard .seclabel{background:#2dd4bf;color:#04211d}
+.q{font-size:19px;font-weight:800;line-height:1.45;color:#fff}
+.opthead,.confhead{display:flex;align-items:center;gap:10px;margin:16px 0 4px;
+ font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#5eead4}
+.opthead::after,.confhead::after{content:'';flex:1;height:1.5px;
+ background:linear-gradient(90deg,#1b6a5e,transparent)}
+.confhead{color:#fda4af}
+.confhead::after{background:linear-gradient(90deg,#9f1239,transparent)}
+[class*='st-key-opt-'] button{display:flex;align-items:center;gap:13px;
+ justify-content:flex-start;text-align:left;width:100%;min-height:58px;
+ padding:13px 16px;background:#0a3530;border:1.5px solid #1b6a5e;
+ font-size:16px;font-weight:600;line-height:1.45;white-space:normal}
+[class*='st-key-opt-'] button:hover{border-color:#2dd4bf;background:#0d423a}
+[class*='st-key-opt-'] button p{margin:0;text-align:left;white-space:normal}
+[class*='st-key-opt-'] button::before{flex:0 0 auto;width:32px;height:32px;
+ border-radius:50%;background:rgba(4,33,29,.75);border:2px solid #2dd4bf;
+ color:#5eead4;font-size:15px;font-weight:800;display:flex;
+ align-items:center;justify-content:center}
+.st-key-opt-A button::before{content:'A'}
+.st-key-opt-B button::before{content:'B'}
+.st-key-opt-C button::before{content:'C'}
+.st-key-opt-D button::before{content:'D'}
+[class*='st-key-conf-'] button{text-align:center;justify-content:center;
+ background:transparent;border:1.5px dashed #9f1239;min-height:56px}
+[class*='st-key-conf-'] button p{text-align:center;white-space:pre-line}
+.st-key-voice-replay button,.st-key-voice-read button{min-height:40px;
+ font-size:13px;font-weight:600;text-align:center;justify-content:center;
+ background:transparent;border:1px solid #155e54;color:#a7e8d8}
+.st-key-check-answer-btn button{min-height:56px;font-size:17px;margin-top:6px}
+@media (max-width:640px){
+ .st-key-mcqcard{padding:15px 13px 10px;border-radius:20px}
+ .q{font-size:17.5px}
+ .casetext{font-size:15px}
+ [class*='st-key-opt-'] button{padding:12px 13px;min-height:54px;font-size:15.5px}
+ [class*='st-key-opt-'] button::before{width:29px;height:29px}
+}
 .progress{height:6px;background:#0a3530;border-radius:4px;overflow:hidden;
  margin-bottom:12px}
 .progress i{display:block;height:100%;
@@ -562,191 +609,207 @@ def render_call(rotations):
         nurse_voice(case.get("nurse_call", ""), ss.voice_nonce)
         ss.voice_spoken_for = case["id"]
 
-    st.markdown('<div id="recallrx-case-anchor"></div>',
-                unsafe_allow_html=True)
-    if ss.scroll_target == "recallrx-case-anchor":
-        scroll_to("recallrx-case-anchor", ss.scroll_nonce)
-        ss.scroll_target = None
-    st.markdown(vitals_html(case), unsafe_allow_html=True)
-    if case.get("is_demo"):
-        st.caption("Demo case — fictional, for practice. "
-                   "No book citation is shown for demo content.")
+    def render_voice_buttons(step):
+        # Utility row at the bottom of the card, so it never sits
+        # between the question and the options.
+        v1, v2 = st.columns(2)
+        with v1:
+            if st.button("🔁 Replay nurse call", key="voice-replay"):
+                ss.voice_nonce += 1
+                nurse_voice(case.get("nurse_call", ""), ss.voice_nonce)
+        with v2:
+            if st.button("🔊 Read the question aloud", key="voice-read"):
+                opts = ". ".join(
+                    f"Option {letter}: {text}"
+                    for letter, text in step["options"].items())
+                ss.voice_nonce += 1
+                nurse_voice(f"Question. {step['question']} {opts}",
+                            ss.voice_nonce)
 
-    steps = case["steps"]
-    i = ss.step_i
-    if i >= len(steps):
-        ss.handover = handover_summary(ss.attempts, ss.cases_done)
-        st.success("Case complete. Open My Progress to see where you were "
-                   "confidently wrong.")
-        st.markdown(f'<div class="explain"><b>📋 Shift handover</b><br>'
-                    f"{esc(ss.handover)}</div>", unsafe_allow_html=True)
-        return
+    with st.container(key="mcqcard"):
+        st.markdown('<div id="recallrx-case-anchor"></div>',
+                    unsafe_allow_html=True)
+        if ss.scroll_target == "recallrx-case-anchor":
+            scroll_to("recallrx-case-anchor", ss.scroll_nonce)
+            ss.scroll_target = None
+        steps = case["steps"]
+        i = ss.step_i
+        if i >= len(steps):
+            ss.handover = handover_summary(ss.attempts, ss.cases_done)
+            st.success("Case complete. Open My Progress to see where you were "
+                       "confidently wrong.")
+            st.markdown(f'<div class="explain"><b>📋 Shift handover</b><br>'
+                        f"{esc(ss.handover)}</div>", unsafe_allow_html=True)
+            return
 
-    step = steps[i]
-    pct = int(100 * i / len(steps)) if not ss.checked else int(
-        100 * (i + 1) / len(steps))
-    st.markdown(
-        f'<div class="phone"><div class="progress"><i style="width:{pct}%">'
-        f'</i></div><div class="step"><span>📞 {esc(case["title"])}</span>'
-        f"<span>Step {i + 1} / {len(steps)}</span></div>"
-        f'<div class="mcqbox"><span class="mcqtag">📝 MCQ — Step {i + 1}</span>'
-        f'<div class="case"><b>Case:</b> {esc(case["case_text"])}</div>'
-        f'<div class="q">Q. {esc(step["question"])}</div></div></div>',
-        unsafe_allow_html=True)
-
-    # Nurse also reads the MCQ aloud: question + options, once per step.
-    spoken_key = f"{case['id']}-{i}"
-    if ss.voice_on and ss.get("mcq_spoken_for") != spoken_key:
-        opts = ". ".join(
-            f"Option {letter}: {text}"
-            for letter, text in step["options"].items())
-        ss.voice_nonce += 1
-        nurse_voice(f"Question. {step['question']} {opts}", ss.voice_nonce)
-        ss["mcq_spoken_for"] = spoken_key
-    if st.button("🔁 Replay nurse call"):
-        ss.voice_nonce += 1
-        nurse_voice(case.get("nurse_call", ""), ss.voice_nonce)
-    if st.button("🔊 Read the question aloud"):
-        opts = ". ".join(
-            f"Option {letter}: {text}"
-            for letter, text in step["options"].items())
-        ss.voice_nonce += 1
-        nurse_voice(f"Question. {step['question']} {opts}", ss.voice_nonce)
-
-    # Options A-D. NOTE: pure-Streamlit rendering means option text is in
-    # the page; the correct answer key itself is only revealed after
-    # Check. For strict answer privacy, move this block into a
-    # declare_component that receives options without correct_answer.
-    st.markdown('<div class="mcqtag">Choose one answer</div>',
-                unsafe_allow_html=True)
-    opt_css = ""
-    if ss.checked:
-        opt_css += (f".st-key-opt-{step['correct_answer']} button{{"
-                    "background:linear-gradient(145deg,#059669,#047857) !important;"
-                    "border:2px solid #34d399 !important;color:#fff !important}")
-        if ss.selected and ss.selected != step["correct_answer"]:
-            opt_css += (f".st-key-opt-{ss.selected} button{{"
-                        "background:linear-gradient(145deg,#9f1239,#881337) !important;"
-                        "border:2px solid #fb7185 !important;color:#fff !important}")
-    elif ss.selected:
-        opt_css += (f".st-key-opt-{ss.selected} button{{"
-                    "background:linear-gradient(145deg,#14b8a6,#0d9488) !important;"
-                    "border:2px solid #2dd4bf !important;color:#fff !important}")
-    if opt_css:
-        st.markdown(f"<style>{opt_css}</style>", unsafe_allow_html=True)
-    for letter in "ABCD":
-        text = step["options"].get(letter, "")
-        label = f"{letter}.  {text}"
-        if ss.checked:
-            if letter == step["correct_answer"]:
-                label += "  ✓"
-            elif letter == ss.selected:
-                label += "  ✗"
-        elif ss.selected == letter:
-            label = "● " + label
-        if st.button(label, key=f"opt-{letter}",
-                     disabled=ss.checked):
-            ss.selected = letter
-            st.rerun()
-
-    if not ss.checked:
-        st.markdown("**How sure are you about your answer?**")
-        st.caption("Scoring: Sure = 90% · Not sure = 55% · Guess = 25%. "
-                   "My progress compares this with how often you are right.")
-        conf_names = ["Sure", "Not sure", "Guess"]
-        if ss.confidence in conf_names:
-            ci = conf_names.index(ss.confidence)
-            st.markdown(
-                f"<style>.st-key-conf-{ci} button{{"
-                "background:linear-gradient(145deg,#14b8a6,#0d9488) !important;"
-                "border:2px solid #2dd4bf !important;color:#fff !important}"
-                "</style>", unsafe_allow_html=True)
-        cols = st.columns(3)
-        for ci, (col, (name, sub)) in enumerate(zip(cols, [
-                ("Sure", "I am certain"), ("Not sure", "some doubt"),
-                ("Guess", "guessing")])):
-            with col:
-                mark = "● " if ss.confidence == name else ""
-                if st.button(f"{mark}{name}\n{sub}", key=f"conf-{ci}"):
-                    ss.confidence = name
-                    st.rerun()
-        ready = bool(ss.selected and ss.confidence)
-        if not ready:
-            st.caption("Pick an answer above, then tell us how sure you "
-                       "are — then Check answer will switch on."
-                       if not ss.selected else
-                       "Now tell us how sure you are — then Check answer "
-                       "will switch on.")
-        if st.button("Check answer ✓", type="primary", key="check-answer-btn",
-                     disabled=not ready):
-            correct = ss.selected == step["correct_answer"]
-            zone = classify_zone(ss.confidence, correct)
-            ss.attempts.append({
-                "id": step["id"], "concept": step["concept"],
-                "topic": case.get("topic", ""), "confidence": ss.confidence,
-                "selected": ss.selected, "correct": correct, "zone": zone,
-            })
-            ss.checked = True
-            ss.scroll_target = "recallrx-feedback-anchor"
-            ss.scroll_nonce += 1
-            st.rerun()
-        return
-
-    # ---- feedback ----
-    st.markdown('<div id="recallrx-feedback-anchor"></div>',
-                unsafe_allow_html=True)
-    if ss.scroll_target == "recallrx-feedback-anchor":
-        scroll_to("recallrx-feedback-anchor", ss.scroll_nonce)
-        ss.scroll_target = None
-    correct = ss.selected == step["correct_answer"]
-    zone = classify_zone(ss.confidence, correct)
-    st.markdown(
-        f'<div class="banner {zone}">{zone.upper()} ZONE'
-        f'<div style="font-weight:500;font-size:13px;margin-top:7px;'
-        f'line-height:1.55">{ZONE_MSG[zone]}</div></div>',
-        unsafe_allow_html=True)
-    if not correct:
+        step = steps[i]
+        pct = int(100 * i / len(steps)) if not ss.checked else int(
+            100 * (i + 1) / len(steps))
+        case_card = ""
+        if str(case.get("case_text", "")).strip():
+            case_card = ('<div class="casecard">'
+                         '<span class="seclabel">📋 Case</span>'
+                         f'<div class="casetext">{esc(case["case_text"])}</div>'
+                         "</div>")
         st.markdown(
-            '<div class="compare">'
-            f'<div class="you"><b>Your answer</b><br>{esc(ss.selected)}. '
-            f'{esc(step["options"][ss.selected])}</div>'
-            f'<div class="right2"><b>Correct answer</b><br>'
-            f'{esc(step["correct_answer"])}. '
-            f'{esc(step["options"][step["correct_answer"]])}</div></div>',
+            f'<div class="progress"><i style="width:{pct}%"></i></div>'
+            f'<div class="step"><span>📞 {esc(case["title"])}</span>'
+            f"<span>📝 MCQ · Step {i + 1} / {len(steps)}</span></div>"
+            + vitals_html(case),
             unsafe_allow_html=True)
-    pages = step.get("source_pages") or []
-    chips = "".join(f'<span class="pg">📖 Robbins, page {esc(p)} '
-                    f"✓ verified</span>" for p in pages)
-    if not pages and not case.get("is_demo"):
-        chips = '<span class="pg">Source page unavailable</span>'
-    quote = str(step.get("supporting_quote", "") or "").strip()
-    if quote and not case.get("is_demo"):
-        qpage = step.get("supporting_page") or (pages[0] if pages else "")
-        quote_html = (
-            '<div class="explain"><b>📖 Exact sentence from your book'
-            + (f" (page {esc(qpage)})" if qpage else "") + ":</b><br>"
-            f"<i>“{esc(quote)}”</i></div>")
-    elif case.get("is_demo"):
-        quote_html = ('<div class="explain"><b>Demo explanation</b> — '
-                      "fictional practice case, so no textbook quote or "
-                      "page is shown.</div>")
-    else:
-        quote_html = ""
-    st.markdown(
-        f'<div class="explain"><b>Why:</b> {esc(step["explanation"])}'
-        f"<br>{chips}</div>" + quote_html, unsafe_allow_html=True)
-    last = i + 1 >= len(steps)
-    if st.button("Finish case →" if last else "Next step →", type="primary"):
-        ss.scroll_target = "recallrx-case-anchor"
-        ss.scroll_nonce += 1
-        ss.step_i += 1
-        ss.selected = None
-        ss.confidence = None
-        ss.checked = False
-        if last:
-            ss.cases_done += 1
-            ss.streak = ss.cases_done
-        st.rerun()
+        if case.get("is_demo"):
+            st.caption("Demo case — fictional, for practice. "
+                       "No book citation is shown for demo content.")
+        st.markdown(
+            case_card
+            + '<div class="qcard"><span class="seclabel">❓ Question</span>'
+            + f'<div class="q">{esc(step["question"])}</div></div>',
+            unsafe_allow_html=True)
+
+        # Nurse also reads the MCQ aloud: question + options, once per step.
+        spoken_key = f"{case['id']}-{i}"
+        if ss.voice_on and ss.get("mcq_spoken_for") != spoken_key:
+            opts = ". ".join(
+                f"Option {letter}: {text}"
+                for letter, text in step["options"].items())
+            ss.voice_nonce += 1
+            nurse_voice(f"Question. {step['question']} {opts}", ss.voice_nonce)
+            ss["mcq_spoken_for"] = spoken_key
+        # Options A-D. NOTE: pure-Streamlit rendering means option text is in
+        # the page; the correct answer key itself is only revealed after
+        # Check. For strict answer privacy, move this block into a
+        # declare_component that receives options without correct_answer.
+        st.markdown('<div class="opthead">✏️ Choose one answer</div>',
+                    unsafe_allow_html=True)
+        opt_css = ""
+        if ss.checked:
+            opt_css += (f".st-key-opt-{step['correct_answer']} button{{"
+                        "background:linear-gradient(145deg,#059669,#047857) !important;"
+                        "border:2px solid #34d399 !important;color:#fff !important}")
+            if ss.selected and ss.selected != step["correct_answer"]:
+                opt_css += (f".st-key-opt-{ss.selected} button{{"
+                            "background:linear-gradient(145deg,#9f1239,#881337) !important;"
+                            "border:2px solid #fb7185 !important;color:#fff !important}")
+        elif ss.selected:
+            opt_css += (f".st-key-opt-{ss.selected} button{{"
+                        "background:linear-gradient(145deg,#14b8a6,#0d9488) !important;"
+                        "border:2px solid #2dd4bf !important;color:#fff !important}")
+        if opt_css:
+            st.markdown(f"<style>{opt_css}</style>", unsafe_allow_html=True)
+        for letter in "ABCD":
+            # Letter badge is drawn by CSS ::before per st-key-opt-<letter>.
+            label = step["options"].get(letter, "")
+            if ss.checked:
+                if letter == step["correct_answer"]:
+                    label += "  ✓"
+                elif letter == ss.selected:
+                    label += "  ✗"
+            if st.button(label, key=f"opt-{letter}",
+                         disabled=ss.checked):
+                ss.selected = letter
+                st.rerun()
+
+        if not ss.checked:
+            st.markdown('<div class="confhead">🎯 How sure are you about '
+                        'your answer?</div>', unsafe_allow_html=True)
+            st.caption("Scoring: Sure = 90% · Not sure = 55% · Guess = 25%. "
+                       "My progress compares this with how often you are right.")
+            conf_names = ["Sure", "Not sure", "Guess"]
+            if ss.confidence in conf_names:
+                ci = conf_names.index(ss.confidence)
+                st.markdown(
+                    f"<style>.st-key-conf-{ci} button{{"
+                    "background:linear-gradient(145deg,#14b8a6,#0d9488) !important;"
+                    "border:2px solid #2dd4bf !important;color:#fff !important}"
+                    "</style>", unsafe_allow_html=True)
+            cols = st.columns(3)
+            for ci, (col, (name, sub)) in enumerate(zip(cols, [
+                    ("Sure", "I am certain"), ("Not sure", "some doubt"),
+                    ("Guess", "guessing")])):
+                with col:
+                    mark = "● " if ss.confidence == name else ""
+                    if st.button(f"{mark}{name}\n{sub}", key=f"conf-{ci}"):
+                        ss.confidence = name
+                        st.rerun()
+            ready = bool(ss.selected and ss.confidence)
+            if not ready:
+                st.caption("Pick an answer above, then tell us how sure you "
+                           "are — then Check answer will switch on."
+                           if not ss.selected else
+                           "Now tell us how sure you are — then Check answer "
+                           "will switch on.")
+            if st.button("Check answer ✓", type="primary", key="check-answer-btn",
+                         disabled=not ready):
+                correct = ss.selected == step["correct_answer"]
+                zone = classify_zone(ss.confidence, correct)
+                ss.attempts.append({
+                    "id": step["id"], "concept": step["concept"],
+                    "topic": case.get("topic", ""), "confidence": ss.confidence,
+                    "selected": ss.selected, "correct": correct, "zone": zone,
+                })
+                ss.checked = True
+                ss.scroll_target = "recallrx-feedback-anchor"
+                ss.scroll_nonce += 1
+                st.rerun()
+            render_voice_buttons(step)
+            return
+
+        # ---- feedback ----
+        st.markdown('<div id="recallrx-feedback-anchor"></div>',
+                    unsafe_allow_html=True)
+        if ss.scroll_target == "recallrx-feedback-anchor":
+            scroll_to("recallrx-feedback-anchor", ss.scroll_nonce)
+            ss.scroll_target = None
+        correct = ss.selected == step["correct_answer"]
+        zone = classify_zone(ss.confidence, correct)
+        st.markdown(
+            f'<div class="banner {zone}">{zone.upper()} ZONE'
+            f'<div style="font-weight:500;font-size:13px;margin-top:7px;'
+            f'line-height:1.55">{ZONE_MSG[zone]}</div></div>',
+            unsafe_allow_html=True)
+        if not correct:
+            st.markdown(
+                '<div class="compare">'
+                f'<div class="you"><b>Your answer</b><br>{esc(ss.selected)}. '
+                f'{esc(step["options"][ss.selected])}</div>'
+                f'<div class="right2"><b>Correct answer</b><br>'
+                f'{esc(step["correct_answer"])}. '
+                f'{esc(step["options"][step["correct_answer"]])}</div></div>',
+                unsafe_allow_html=True)
+        pages = step.get("source_pages") or []
+        chips = "".join(f'<span class="pg">📖 Robbins, page {esc(p)} '
+                        f"✓ verified</span>" for p in pages)
+        if not pages and not case.get("is_demo"):
+            chips = '<span class="pg">Source page unavailable</span>'
+        quote = str(step.get("supporting_quote", "") or "").strip()
+        if quote and not case.get("is_demo"):
+            qpage = step.get("supporting_page") or (pages[0] if pages else "")
+            quote_html = (
+                '<div class="explain"><b>📖 Exact sentence from your book'
+                + (f" (page {esc(qpage)})" if qpage else "") + ":</b><br>"
+                f"<i>“{esc(quote)}”</i></div>")
+        elif case.get("is_demo"):
+            quote_html = ('<div class="explain"><b>Demo explanation</b> — '
+                          "fictional practice case, so no textbook quote or "
+                          "page is shown.</div>")
+        else:
+            quote_html = ""
+        st.markdown(
+            f'<div class="explain"><b>Why:</b> {esc(step["explanation"])}'
+            f"<br>{chips}</div>" + quote_html, unsafe_allow_html=True)
+        last = i + 1 >= len(steps)
+        if st.button("Finish case →" if last else "Next step →", type="primary"):
+            ss.scroll_target = "recallrx-case-anchor"
+            ss.scroll_nonce += 1
+            ss.step_i += 1
+            ss.selected = None
+            ss.confidence = None
+            ss.checked = False
+            if last:
+                ss.cases_done += 1
+                ss.streak = ss.cases_done
+            st.rerun()
+        render_voice_buttons(step)
 
 
 def render_mirror():
